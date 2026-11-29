@@ -586,7 +586,7 @@
   ]
   const permittedFilterTabs = computed(() => filterTabs.filter(tab => tab.key !== 'visit' && permissions.can('callCenter.queue')))
 
-  const projectTypes = ref(['B2B', 'B2C', 'SME', 'Enterprise', 'Startup', 'E-commerce', 'Retail', 'Manufacturing', 'Service', 'Non-profit', 'Education'])
+  const projectTypes = ref([])
   const sourceOptions = ref([])
   const employeeOptions = ref([])
   const sourceOptionsError = ref('')

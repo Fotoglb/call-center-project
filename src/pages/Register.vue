@@ -4,9 +4,19 @@
     <main class="register-card">
 
       <!-- Header -->
-      <div class="mb-8">
+      <div class="register-header mb-8">
+        <button
+          type="button"
+          class="register-back-button"
+          aria-label="العودة"
+          @click="router.back()"
+        >
+          <ArrowLeft :size="20" />
+        </button>
+        <div class="register-title">
         <p class="text-xs text-gray-500 mb-1">إنشاء حساب !</p>
         <h1 class="text-2xl font-bold text-gray-900">{{ headings[currentStep - 1] }}</h1>
+        </div>
       </div>
 
       <!-- Stepper -->
@@ -284,6 +294,11 @@ async function handleSubmit() {
 .role-actions :deep(button[type='submit']) { background: #4098f4; }
 .role-actions :deep(button[type='button']) { background: transparent; border: 1px solid #d4d4d4; color: #4098f4; }
 .register-card { text-align: start; }
+.register-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 16px; }
+.register-title { display: contents; }
+.register-header p, .register-header h1 { grid-column: 1; }
+.register-back-button { position: static; grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 38px; width: 38px; height: 38px; border: 1px solid #d6d6d6; border-radius: 10px; color: #4098f4; background: transparent; cursor: pointer; transition: background-color .2s, color .2s; }
+.register-back-button:hover { background: #eef7ff; color: #287ed5; }
 .register-review { padding-top: 20px; }
 .review-details { padding: 12px 24px; background: #fafafa; border-radius: 12px; }
 .review-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 56px; color: #a3a3a3; font-size: 14px; font-weight: 400; }

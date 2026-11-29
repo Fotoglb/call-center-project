@@ -6,7 +6,15 @@ export const lookupsService = {
     const response = await api.get(ENDPOINTS.lookups)
     if (response?.success === false) throw new Error(response.message || 'تعذّر تحميل القوائم')
     const data = response?.data ?? response
-    const projectTypes = Array.isArray(data?.projectTypes) ? data.projectTypes : Array.isArray(data?.types) ? data.types : []
+    const rawProjectTypes = Array.isArray(data?.projectTypes) ? data.projectTypes : Array.isArray(data?.types) ? data.types : []
+    const projectTypes = rawProjectTypes
+      .map(item => {
+        if (typeof item === 'string') return { value: item, label: item }
+        const value = item?.value ?? item?.id ?? item?.name ?? item?.label
+        const label = item?.label ?? item?.name ?? item?.value ?? item?.id
+        return value && label ? { value: String(value), label: String(label) } : null
+      })
+      .filter(Boolean)
     const callOutcomes = Array.isArray(data?.callOutcomes) ? data.callOutcomes : Array.isArray(data?.outcomes) ? data.outcomes : []
     return {
       types: projectTypes,

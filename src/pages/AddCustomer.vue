@@ -311,6 +311,7 @@
     CheckCircle
   } from '@lucide/vue'
   import { customersService } from '@/services/customers.service'
+  import { lookupsService } from '@/services/lookups.service'
   import { useEmployees } from '@/composables/useEmployees'
   import { useAuthStore } from '@/stores/auth.store'
   import { useNotification } from '@/composables/useNotification'
@@ -353,7 +354,16 @@
   const duplicates = ref([])
 
   const sourceOptions = ref([])
-  const projectTypes = ['B2B', 'B2C', 'SME', 'Enterprise', 'Startup', 'E-commerce', 'Retail', 'Manufacturing', 'Service', 'Non-profit', 'Education']
+  const projectTypes = ref([])
+
+  onMounted(async () => {
+    try {
+      const result = await lookupsService.get()
+      projectTypes.value = result.projectTypes.map(item => item.value)
+    } catch (error) {
+      notification.error(error.message || 'تعذّر تحميل أنواع المشاريع')
+    }
+  })
 
   onMounted(async () => {
     if (!isEditMode) return

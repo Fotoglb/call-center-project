@@ -78,8 +78,8 @@
           >
             <option value="">{{ filter.label }} : الكل</option>
             <option v-if="filterLoading[filterGroup(filter.key)]" disabled>جارٍ تحميل الخيارات...</option>
-            <option v-for="opt in filter.options" :key="opt.value ?? opt" :value="opt.value ?? opt">
-              {{ opt.label ?? opt }}
+            <option v-for="opt in filter.options" :key="typeof opt === 'object' ? opt.value : opt" :value="typeof opt === 'object' ? opt.value : opt">
+              {{ typeof opt === 'object' ? opt.label : opt }}
             </option>
           </select>
           <datalist v-if="filter.key === 'city'" id="customer-city-suggestions">
@@ -532,10 +532,17 @@
       paginatedCustomers.value = items
       totalCustomers.value = total
       meta.value.cities = [...new Set(items.map(item => item.city).filter(Boolean))]
-      meta.value.projectTypes = [...new Set([
-        ...meta.value.projectTypes,
-        ...items.map(item => item.projectType).filter(Boolean)
-      ])].map(value => ({ value, label: value }))
+      const projectTypes = new Map(
+        meta.value.projectTypes.map(item => [
+          typeof item === 'object' ? String(item.value ?? item.label ?? '') : String(item),
+          typeof item === 'object' ? String(item.label ?? item.value ?? '') : String(item)
+        ])
+      )
+      items.map(item => item.projectType).filter(Boolean).forEach(value => {
+        const normalized = typeof value === 'object' ? value.value ?? value.label : value
+        if (normalized) projectTypes.set(String(normalized), String(typeof value === 'object' ? value.label ?? normalized : normalized))
+      })
+      meta.value.projectTypes = [...projectTypes].filter(([value]) => value).map(([value, label]) => ({ value, label }))
       if (!permissions.can('employees.manage')) {
         const agents = new Map(meta.value.agents.map(item => [item.value, item.label]))
         for (const item of items) {
@@ -564,15 +571,20 @@
 
   async function loadMeta() {
     try {
-      const [customerMeta, lookupMeta] = await Promise.all([
-        customersService.getMeta(),
-        lookupsService.get()
-      ])
+      const customerMeta = await customersService.getMeta()
       meta.value.sources = customerMeta.sources
-      meta.value.projectTypes = lookupMeta.projectTypes
       return true
     } catch (error) {
       notification.error(error.message || 'تعذّر تحميل مصادر العملاء')
+    }
+  }
+  async function loadProjectTypes() {
+    try {
+      const result = await lookupsService.get()
+      meta.value.projectTypes = result.projectTypes
+      return true
+    } catch (error) {
+      notification.error(error.message || 'ØªØ¹Ø°Ù‘Ø± ØªØ­Ù…ÙŠÙ„ Ø£Ù†ÙˆØ§Ø¹ Ø§Ù„Ù…Ø´Ø§Ø±ÙŠØ¹')
     }
   }
   let disposed = false
@@ -581,6 +593,7 @@
   const pendingFilters = new Map()
   function filterGroup(key) {
     if (key === 'source') return 'sources'
+    if (key === 'projectType') return 'projectTypes'
     if (key === 'agent' && permissions.can('employees.manage')) return 'employees'
     return ''
   }
@@ -589,7 +602,7 @@
     if (!group || loadedFilters.has(group) || disposed) return
     if (pendingFilters.has(group)) return pendingFilters.get(group)
     filterLoading.value[group] = true
-    const loader = { sources: loadMeta, employees: loadEmployeeOptions }[group]
+    const loader = { sources: loadMeta, projectTypes: loadProjectTypes, employees: loadEmployeeOptions }[group]
     const task = loader().then(success => {
       if (success && !disposed) loadedFilters.add(group)
     }).finally(() => {

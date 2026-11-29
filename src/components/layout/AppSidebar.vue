@@ -17,18 +17,27 @@
 
     <!-- Nav -->
     <nav class="flex-1 py-3 overflow-y-auto space-y-0.5 px-3">
-      <RouterLink
-        v-for="item in navItems"
-        :key="item.path"
-        :to="item.path"
-        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-accent/70 hover:text-white hover:bg-white/5 transition-colors"
-        :class="{ 'exact-active': item.exact }"
-        active-class="!text-white !bg-secondary font-semibold"
-        :exact-active-class="item.exact ? '!text-white !bg-secondary font-semibold' : ''"
-      >
-        <component :is="item.icon" :size="16" class="shrink-0" />
-        <span>{{ item.label }}</span>
-      </RouterLink>
+      <template v-for="item in navItems" :key="item.path">
+        <RouterLink
+          v-if="!item.disabled"
+          :to="item.path"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-accent/70 hover:text-white hover:bg-white/5 transition-colors"
+          :class="{ 'exact-active': item.exact }"
+          active-class="!text-white !bg-secondary font-semibold"
+          :exact-active-class="item.exact ? '!text-white !bg-secondary font-semibold' : ''"
+        >
+          <component :is="item.icon" :size="16" class="shrink-0" />
+          <span>{{ item.label }}</span>
+        </RouterLink>
+        <div
+          v-else
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-accent/35 cursor-not-allowed select-none"
+          aria-disabled="true"
+        >
+          <component :is="item.icon" :size="16" class="shrink-0" />
+          <span>{{ item.label }}</span>
+        </div>
+      </template>
     </nav>
 
     <!-- Logout -->
@@ -74,8 +83,8 @@
     { label: 'التقارير', path: '/reports', icon: BarChart2, permission: 'reports.daily' },
     { label: 'المستخدمون', path: '/users', icon: Users, permission: 'employees.manage' },
     { label: 'إضافة موظف', path: '/auth/register', icon: MessageCircleQuestionMark, permission: 'employees.register' },
-    { label: 'الإعدادات', path: '/settings', icon: Settings },
-    { label: 'المساعدة', path: '/help', icon: HelpCircle }
+    { label: 'الإعدادات', path: '/settings', icon: Settings, disabled: true },
+    { label: 'المساعدة', path: '/help', icon: HelpCircle, disabled: true }
   ]
 
   const navItems = computed(() => allNavItems.filter(item => (!item.permission || authStore.can(item.permission)) && authStore.canOpen(item.path) && (!item.createOnly || (authStore.can('customers.create') && !authStore.can('customers.list')))))
