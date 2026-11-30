@@ -305,17 +305,17 @@
                 </div>
 
                 <!-- Customer Data Tab -->
-                <div v-if="activeTab === 'data'" class="customer-call-data space-y-3">
-                  <label class="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800 cursor-pointer">
+                <div v-if="activeTab === 'data'" class="customer-call-data">
+                  <label class="mb-1 flex items-center gap-2 text-sm text-primary cursor-pointer">
                     <input
                       v-model="selectedCall.isUnreachable"
                       type="checkbox"
-                      class="h-4 w-4 accent-amber-500"
+                      class="h-4 w-4 accent-primary"
                       :disabled="isUnreachableSaving || !permissions.can('customers.viewEdit')"
                       @change="updateUnreachableStatus"
                     />
-                    <span>العميل غير قابل للوصول</span>
-                    <span v-if="isUnreachableSaving" class="text-xs text-amber-600">جارٍ الحفظ...</span>
+                    <span>العميل لم يرد 3 مرات</span>
+                    <span v-if="isUnreachableSaving" class="text-xs text-primary/70">جارٍ الحفظ...</span>
                   </label>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="space-y-1.5">
@@ -590,7 +590,10 @@
     { key: 'history', label: 'تاريخ التواصل' },
     { key: 'data', label: 'بيانات العميل' }
   ]
-  const permittedFilterTabs = computed(() => filterTabs.value.filter(tab => tab.key !== 'visit' && permissions.can('callCenter.queue')))
+  const scheduledOutcomeFilters = ['all', 'interested', 'not_interested', 'no_answer', 'reschedule']
+  const permittedFilterTabs = computed(() => permissions.can('callCenter.queue')
+    ? filterTabs.value.filter(tab => scheduledOutcomeFilters.includes(tab.key))
+    : [])
 
   const projectTypes = ref([])
   const sourceOptions = ref([])
