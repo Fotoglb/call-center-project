@@ -35,8 +35,8 @@
     <!-- Charts Row 1 -->
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <!-- Line Chart -->
-      <div class="order-2 bg-gray-50 rounded-xl p-5 lg:order-0 lg:col-span-2">
-        <div class="mb-4 flex items-start justify-between">
+      <div class="order-2 flex min-w-0 flex-col rounded-xl bg-gray-50 px-4 pt-4 sm:px-6 sm:pt-6 lg:order-0 lg:col-span-2">
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 class="text-sm font-semibold text-gray-900">أداء المبيعات الأسبوعي</h3>
             <p class="text-xs text-gray-400 mt-0.5">العملاء الجدد و المكالمات - آخر 7 أيام</p>
@@ -52,14 +52,16 @@
             </span>
           </div>
         </div>
-        <Line v-if="weeklyPerformance.labels.length" :data="lineChartData" :options="lineChartOptions" class="max-h-52" />
+        <div v-if="weeklyPerformance.labels.length" class="relative min-h-52 min-w-0 flex-1">
+          <Line :data="lineChartData" :options="lineChartOptions" />
+        </div>
         <p v-else class="text-xs text-gray-400">بيانات الأداء غير متاحة لهذه الفترة</p>
       </div>
 
       <!-- Right Column -->
       <div class="order-1 flex flex-col gap-4 lg:order-0">
         <!-- Donut Chart -->
-        <div class="flex h-[450px] min-w-0 flex-col overflow-hidden rounded-2xl bg-white p-4 sm:p-6">
+        <div class="flex h-[450px] min-w-0 flex-col overflow-hidden rounded-2xl bg-white px-4 pt-4 sm:px-6 sm:pt-6">
           <div class="mb-4 shrink-0">
             <h3 class="text-lg font-bold leading-[26px] text-gray-900">توزيع مصادر العملاء</h3>
             <p class="mt-1 text-xs text-gray-400">هذا الشهر</p>
@@ -248,7 +250,9 @@
   const donutLegend = ref([])
   const sourceMessage = ref('')
   const teamPerformance = ref({ labels: [], calls: [], transfers: [] })
-  const todayDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Riyadh' }).format(new Date())
+  import { monthlyReportRange } from '@/utils/reportDates'
+  const monthRange = monthlyReportRange()
+  const todayDate = monthRange.dateTo
   const chartDate = ref(todayDate)
   watch(chartDate, async (end, _, onCleanup) => {
     let active = true
@@ -261,9 +265,9 @@
     const start = new Date(end + 'T00:00:00Z')
     start.setUTCDate(start.getUTCDate() - 6)
     const weekStart = start.toISOString().slice(0, 10)
-    const monthStart = end.slice(0, 7) + '-01'
+    const monthStart = monthRange.dateFrom
     const week = { dateFrom: weekStart, dateTo: end }
-    const monthly = reportsService.getOverview({ dateFrom: monthStart, dateTo: end })
+    const monthly = reportsService.getOverview(monthRange)
     sourceMessage.value = 'جارٍ التحميل...'
     const weekly = weekStart < monthStart ? reportsService.getOverview(week) : monthly
     await Promise.allSettled([
@@ -379,7 +383,7 @@
 
   const lineChartOptions = {
     responsive: true,
-    maintainAspectRatio: true,
+    maintainAspectRatio: false,
     plugins: { legend: { display: false } },
     scales: {
       x: {
@@ -480,10 +484,19 @@
         { label: 'إعادة الجدولة', value: formatCount(overview.rescheduleDueToday), sub: 'مستحقة اليوم', icon: Award, color: '#00b8d9', background: '#eafcfe' },
       ]
       activities.value = overview.recentActivity.map(mapActivity)
-      upcomingVisits.value = overview.upcomingVisits.slice(0, 10)
-      visitTotal.value = overview.visitTotal ?? overview.upcomingVisits.length
       visitHours.value = overview.visitHours
-      nextVisitPage = upcomingVisits.value.length === 10 ? 2 : 1
+      visitError.value = ''
+      try {
+        const first = await dashboardService.getUpcomingVisits({ page: 1, limit: 10, hours: visitHours.value })
+        upcomingVisits.value = first.items.slice(0, 10)
+        visitTotal.value = first.total ?? overview.visitTotal ?? first.items.length
+        nextVisitPage = 2
+      } catch {
+        upcomingVisits.value = overview.upcomingVisits.slice(0, 10)
+        visitTotal.value = overview.visitTotal ?? overview.upcomingVisits.length
+        nextVisitPage = upcomingVisits.value.length === 10 ? 2 : 1
+        visitError.value = 'تعذّر تحديث الزيارات. المعروض من ملخص لوحة التحكم.'
+      }
     } catch (err) {
       loadError.value = err
     } finally {

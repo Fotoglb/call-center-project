@@ -728,9 +728,8 @@
   const dateRangeRef = ref(null)
   const shareMenuRef = ref(null)
 
+  import { localDate, monthlyReportRange } from '@/utils/reportDates'
   const reportToday = new Date()
-  const localDate = date =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
   const dateFrom = ref(localDate(reportToday))
   const dateTo = ref(localDate(reportToday))
   const draftDateFrom = ref(dateFrom.value)
@@ -740,10 +739,10 @@
     const today = new Date()
     const start = new Date(today)
     if (value === 'weekly') start.setDate(start.getDate() - 6)
-    if (value === 'monthly') start.setDate(1)
+    const range = value === 'monthly' ? monthlyReportRange(today) : { dateFrom: localDate(start), dateTo: localDate(today) }
     period.value = value
-    dateFrom.value = localDate(start)
-    dateTo.value = localDate(today)
+    dateFrom.value = range.dateFrom
+    dateTo.value = range.dateTo
     draftDateFrom.value = dateFrom.value
     draftDateTo.value = dateTo.value
     dateRangeError.value = ''
