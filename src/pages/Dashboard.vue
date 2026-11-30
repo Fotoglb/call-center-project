@@ -369,9 +369,9 @@
   }
 
   function visitStatusClass(status) {
-    if (status === 'مؤكدة') return 'bg-emerald-50 text-emerald-600'
+    if (status === 'مؤكدة' || status === 'مجدولة') return 'bg-emerald-50 text-emerald-600'
     if (status === 'مباشر') return 'bg-blue-50 text-blue-600'
-    if (status === 'قيد التأكيد') return 'bg-amber-50 text-amber-600'
+    if (status === 'قيد التأكيد' || status === 'pending') return 'bg-amber-50 text-amber-600'
     if (status === 'ملغي') return 'bg-red-50 text-red-500'
     return 'bg-gray-100 text-gray-500'
   }
@@ -398,7 +398,11 @@
       donutLegend.value = []
       teamPerformance.value = { labels: [], calls: [], transfers: [] }
       activities.value = overview.recentActivity.map(mapActivity)
-      upcomingVisits.value = []
+      try {
+        upcomingVisits.value = await dashboardService.getUpcomingVisits()
+      } catch {
+        upcomingVisits.value = []
+      }
     } catch (err) {
       loadError.value = err
     } finally {

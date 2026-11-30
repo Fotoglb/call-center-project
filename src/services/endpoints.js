@@ -37,7 +37,7 @@ export const ENDPOINTS = {
     customerSources: '/dashboard/customer-sources',
     teamPerformance: '/dashboard/team-performance',
     activities: '/dashboard/activities',
-    upcomingVisits: '/dashboard/upcoming-visits'
+    upcomingVisits: '/visits/upcoming'
   },
 
   calls: {
