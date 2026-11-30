@@ -1,6 +1,46 @@
 import api from './api'
 import { ENDPOINTS } from './endpoints'
 
+function mapVisits(visits) {
+  const statusLabels = {
+    scheduled: 'مجدولة',
+    pending: 'قيد التأكيد',
+    confirmed: 'مؤكدة',
+    done: 'مكتملة',
+    completed: 'مكتملة',
+    cancelled: 'ملغاة',
+    canceled: 'ملغاة'
+  }
+  return visits.map(visit => {
+    const scheduledAt = new Date(visit.scheduledAt)
+    const validDate = visit.scheduledAt != null && Number.isFinite(scheduledAt.getTime())
+    const today = new Date()
+    const tomorrow = new Date(today)
+    today.setHours(0, 0, 0, 0)
+    tomorrow.setHours(0, 0, 0, 0)
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    const visitDay = new Date(scheduledAt)
+    visitDay.setHours(0, 0, 0, 0)
+    const dayLabel = validDate
+      ? visitDay.getTime() === today.getTime()
+        ? 'اليوم'
+        : visitDay.getTime() === tomorrow.getTime()
+          ? 'غدًا'
+          : scheduledAt.toLocaleDateString('ar', { weekday: 'long' })
+      : ''
+    return {
+      id: visit.id,
+      client: visit.leadId?.fullName ?? visit.client?.name ?? visit.client ?? '—',
+      type: visit.visitType === 'field' ? 'زيارة ميدانية' : visit.visitType ?? visit.title ?? 'زيارة',
+      time: validDate
+        ? `${dayLabel} - ${scheduledAt.toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' })}`
+        : '—',
+      status: statusLabels[visit.status] ?? visit.status ?? '—',
+      agent: visit.userId?.name ?? visit.agent?.name ?? visit.agent ?? '—'
+    }
+  })
+}
+
 export const dashboardService = {
   async getOverview() {
     const response = await api.get(ENDPOINTS.dashboard.overview)
@@ -10,19 +50,14 @@ export const dashboardService = {
     const queue = data?.queue ?? {}
     const leads = data?.leads ?? {}
     return {
-      stats: [
-        { label: 'إجمالي العملاء', value: leads.total ?? '', sub: 'العملاء المسجلون' },
-        { label: 'إجمالي المكالمات', value: today.totalCalls ?? '', sub: 'اليوم' },
-        { label: 'معدل التحويل', value: today.byOutcome?.interested ?? '', sub: 'مهتم' },
-        { label: 'العملاء الجدد', value: today.newLeads ?? '', sub: 'اليوم' },
-        { label: 'الزيارات', value: today.visits ?? '', sub: 'اليوم' },
-        { label: 'قائمة المكالمات', value: queue.total ?? '', sub: `${queue.pending ?? 0} معلقة` },
-      ],
+      leads,
       recentActivity: Array.isArray(data?.recentActivity) ? data.recentActivity : [],
       today,
       queue,
-      rescheduleDueToday: data?.rescheduleDueToday ?? 0,
-      upcomingVisits: Array.isArray(data?.upcomingVisits) ? data.upcomingVisits : [],
+      rescheduleDueToday: data?.rescheduleDueToday,
+      visitTotal: data?.upcomingVisits?.total,
+      visitHours: data?.upcomingVisits?.hours ?? 48,
+      upcomingVisits: mapVisits(data?.upcomingVisits?.items ?? (Array.isArray(data?.upcomingVisits) ? data.upcomingVisits : [])),
     }
   },
   async getStats() {
@@ -58,45 +93,11 @@ export const dashboardService = {
     return data.activities ?? data
   },
 
-  async getUpcomingVisits() {
-    const data = await api.get(ENDPOINTS.dashboard.upcomingVisits)
-    const visits = data?.data?.visits ?? data?.visits ?? data?.data ?? data
-    if (!Array.isArray(visits)) return []
-    const statusLabels = {
-      scheduled: 'مجدولة',
-      pending: 'قيد التأكيد',
-      confirmed: 'مؤكدة',
-      completed: 'مكتملة',
-      cancelled: 'ملغاة',
-      canceled: 'ملغاة'
-    }
-    return visits.map(visit => {
-      const scheduledAt = new Date(visit.scheduledAt)
-      const validDate = Number.isFinite(scheduledAt.getTime())
-      const today = new Date()
-      const tomorrow = new Date(today)
-      today.setHours(0, 0, 0, 0)
-      tomorrow.setHours(0, 0, 0, 0)
-      tomorrow.setDate(tomorrow.getDate() + 1)
-      const visitDay = new Date(scheduledAt)
-      visitDay.setHours(0, 0, 0, 0)
-      const dayLabel = validDate
-        ? visitDay.getTime() === today.getTime()
-          ? 'اليوم'
-          : visitDay.getTime() === tomorrow.getTime()
-            ? 'غدًا'
-            : scheduledAt.toLocaleDateString('ar', { weekday: 'long' })
-        : ''
-      return {
-        id: visit.id,
-        client: visit.leadId?.fullName ?? visit.client?.name ?? visit.client ?? '—',
-        type: visit.visitType === 'field' ? 'زيارة ميدانية' : visit.visitType ?? visit.title ?? 'زيارة',
-        time: validDate
-          ? `${dayLabel} - ${scheduledAt.toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' })}`
-          : '—',
-        status: statusLabels[visit.status] ?? visit.status ?? '—',
-        agent: visit.userId?.name ?? visit.agent?.name ?? visit.agent ?? '—'
-      }
-    })
+  async getUpcomingVisits({ page = 1, limit = 10, hours = 48 } = {}) {
+    const response = await api.get(ENDPOINTS.dashboard.upcomingVisits, { params: { page, limit, hours } })
+    if (response?.success === false) throw new Error(response.message)
+    const items = response?.data?.items ?? response?.data ?? response?.visits ?? response
+    if (!Array.isArray(items)) throw new Error('تعذّر قراءة الزيارات')
+    return { items: mapVisits(items), total: response?.meta?.total }
   }
 }

@@ -83,7 +83,7 @@
     { label: 'التقارير', path: '/reports', icon: BarChart2, permission: 'reports.daily' },
     { label: 'المستخدمون', path: '/users', icon: Users, permission: 'employees.manage' },
     { label: 'إضافة موظف', path: '/auth/register', icon: MessageCircleQuestionMark, permission: 'employees.register' },
-    { label: 'الإعدادات', path: '/settings', icon: Settings, disabled: true },
+    { label: 'الإعدادات', path: '/settings', icon: Settings },
     { label: 'المساعدة', path: '/help', icon: HelpCircle, disabled: true }
   ]
 

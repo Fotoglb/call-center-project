@@ -52,25 +52,27 @@
             </span>
           </div>
         </div>
-        <Line :data="lineChartData" :options="lineChartOptions" class="max-h-52" />
+        <Line v-if="weeklyPerformance.labels.length" :data="lineChartData" :options="lineChartOptions" class="max-h-52" />
+        <p v-else class="text-xs text-gray-400">بيانات الأداء غير متاحة لهذه الفترة</p>
       </div>
 
       <!-- Right Column -->
       <div class="order-1 flex flex-col gap-4 lg:order-0">
         <!-- Donut Chart -->
-        <div class="bg-gray-50 rounded-xl p-5 flex-1">
-          <div class="mb-3">
-            <h3 class="text-sm font-semibold text-gray-900">توزيع مصادر العملاء</h3>
-            <p class="text-xs text-gray-400 mt-0.5">هذا الشهر</p>
+        <div class="flex h-[450px] min-w-0 flex-col overflow-hidden rounded-2xl bg-white p-4 sm:p-6">
+          <div class="mb-4 shrink-0">
+            <h3 class="text-lg font-bold leading-[26px] text-gray-900">توزيع مصادر العملاء</h3>
+            <p class="mt-1 text-xs text-gray-400">هذا الشهر</p>
           </div>
-          <div class="flex flex-row items-center justify-between gap-4 lg:flex-col">
-            <div class="w-28 h-28 shrink-0">
-              <Doughnut :data="donutChartData" :options="donutChartOptions" />
+          <div class="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-4 overflow-hidden">
+            <div class="relative mt-2 mb-3 h-40 w-40 shrink-0">
+              <Doughnut v-if="donutLegend.length" :data="donutChartData" :options="donutChartOptions" />
+              <p v-else role="status" class="flex h-full items-center justify-center text-xs text-gray-400">{{ sourceMessage }}</p>
             </div>
-            <ul class="space-y-2.5 text-xs flex-1">
+            <ul tabindex="0" aria-label="مصادر العملاء" class="min-h-0 w-full flex-1 space-y-3 overflow-y-auto overscroll-contain pe-1.5 text-xs [scrollbar-width:thin] [scrollbar-gutter:stable]">
               <li
-                v-for="(item, i) in donutLegend"
-                :key="i"
+                v-for="item in donutLegend"
+                :key="item.sourceId ?? item.label"
                 class="flex items-center justify-between gap-2"
               >
                 <span class="flex items-center gap-1.5">
@@ -103,7 +105,8 @@
           عرض التقرير الكامل
         </button>
       </div>
-      <Line :data="areaChartData" :options="areaChartOptions" class="max-h-44" />
+      <Line v-if="teamPerformance.labels.length" :data="areaChartData" :options="areaChartOptions" class="max-h-44" />
+        <p v-else class="text-xs text-gray-400">بيانات الأداء غير متاحة لهذه الفترة</p>
     </div>
 
     <!-- Bottom Row: Activity Log (RIGHT in RTL) + Upcoming Visits (LEFT in RTL) -->
@@ -156,15 +159,16 @@
             "
             >
               <h3 class="text-sm font-semibold text-gray-900">الزيارات القادمة</h3>
-              <p class="text-xs text-gray-400">خلال 48 ساعة</p>
+              <p class="text-xs text-gray-400">خلال {{ visitHours }} ساعة</p>
             </div>
           </div>
 
-          <button class="text-xs bg-gray-100 px-4 py-2 rounded-md cursor-pointer font-medium">
-            عرض الكل
+          <button v-if="upcomingVisits.length < visitTotal" :disabled="loadingVisits" @click="loadAllVisits" class="text-xs bg-gray-100 px-4 py-2 rounded-md cursor-pointer font-medium">
+            {{ loadingVisits ? 'جارٍ التحميل...' : 'عرض الكل' }}
           </button>
         </div>
 
+        <p v-if="visitError" role="alert" class="text-xs text-red-600">{{ visitError }}</p>
         <!-- Visit cards -->
         <ul v-if="upcomingVisits.length" class="">
           <li
@@ -205,7 +209,7 @@
 <script setup>
   import { useAuthStore } from '@/stores/auth.store'
   const permissions = useAuthStore()
-  import { ref, computed, onMounted } from 'vue'
+  import { ref, computed, onMounted, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { Clock, UserPlus, Phone, Star, CalendarDays, ChartNoAxesCombined, Award } from '@lucide/vue'
   import { Line, Doughnut } from 'vue-chartjs'
@@ -221,6 +225,7 @@
     ArcElement
   } from 'chart.js'
   import { dashboardService } from '@/services/dashboard.service'
+  import { reportsService } from '@/services/reports.service'
 
   ChartJS.register(
     CategoryScale,
@@ -241,9 +246,89 @@
   const stats = ref([])
   const weeklyPerformance = ref({ labels: [], calls: [], newCustomers: [] })
   const donutLegend = ref([])
+  const sourceMessage = ref('')
   const teamPerformance = ref({ labels: [], calls: [], transfers: [] })
+  const todayDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Riyadh' }).format(new Date())
+  const chartDate = ref(todayDate)
+  watch(chartDate, async (end, _, onCleanup) => {
+    let active = true
+    onCleanup(() => { active = false })
+    weeklyPerformance.value = { labels: [], calls: [], newCustomers: [] }
+    donutLegend.value = []
+    sourceMessage.value = 'لا توجد بيانات'
+    teamPerformance.value = { labels: [], calls: [], transfers: [] }
+    if (!end || end > todayDate) return
+    const start = new Date(end + 'T00:00:00Z')
+    start.setUTCDate(start.getUTCDate() - 6)
+    const weekStart = start.toISOString().slice(0, 10)
+    const monthStart = end.slice(0, 7) + '-01'
+    const week = { dateFrom: weekStart, dateTo: end }
+    const monthly = reportsService.getOverview({ dateFrom: monthStart, dateTo: end })
+    sourceMessage.value = 'جارٍ التحميل...'
+    const weekly = weekStart < monthStart ? reportsService.getOverview(week) : monthly
+    await Promise.allSettled([
+      weekly.then(({ trend }) => {
+        if (!active) return
+        const rows = trend.filter(row => row.date >= weekStart && row.date <= end)
+          .sort((a, b) => a.date.localeCompare(b.date))
+        weeklyPerformance.value = {
+          labels: rows.map(row => row.date),
+          calls: rows.map(row => row.calls),
+          newCustomers: rows.map(row => row.leads)
+        }
+      }),
+      monthly.then(({ sources }) => {
+        if (!active) return
+        donutLegend.value = (sources.rows ?? []).map(row => ({
+          sourceId: row.sourceId, label: row.name, color: row.color || '#94a3b8', percent: row.percent
+        }))
+        sourceMessage.value = 'لا توجد بيانات'
+      }).catch(() => {
+        if (active) sourceMessage.value = 'تعذّر تحميل مصادر العملاء'
+      }),
+      reportsService.getEmployeePerformance(week).then(rows => {
+        if (active) teamPerformance.value = {
+          labels: rows.map(row => row.name),
+          calls: rows.map(row => row.calls),
+          transfers: rows.map(row => row.conversions)
+        }
+      })
+    ])
+  }, { immediate: true })
   const activities = ref([])
   const upcomingVisits = ref([])
+  const visitTotal = ref(0)
+  const visitHours = ref(48)
+  const loadingVisits = ref(false)
+  const visitError = ref('')
+  let nextVisitPage = 1
+
+  async function loadAllVisits() {
+    if (loadingVisits.value) return
+    loadingVisits.value = true
+    visitError.value = ''
+    try {
+      const seen = new Set(upcomingVisits.value.map(visit => visit.id))
+      while (seen.size < visitTotal.value) {
+        const previousCount = seen.size
+        const page = await dashboardService.getUpcomingVisits({ page: nextVisitPage, hours: visitHours.value })
+        visitTotal.value = page.total ?? visitTotal.value
+        for (const visit of page.items) {
+          if (!seen.has(visit.id)) upcomingVisits.value.push(visit)
+          seen.add(visit.id)
+        }
+        if (page.items.length < 10 || seen.size === previousCount) {
+          visitTotal.value = seen.size
+          break
+        }
+        nextVisitPage++
+      }
+    } catch {
+      visitError.value = 'تعذّر تحميل بقية الزيارات. اضغط عرض الكل للمحاولة مجددًا.'
+    } finally {
+      loadingVisits.value = false
+    }
+  }
   function mapActivity(item) {
     return {
       id: item.id,
@@ -329,9 +414,9 @@
 
   const donutChartOptions = {
     responsive: true,
-    maintainAspectRatio: true,
+    maintainAspectRatio: false,
     cutout: '70%',
-    plugins: { legend: { display: false } }
+    plugins: { legend: { display: false }, tooltip: { rtl: true, textDirection: 'rtl' } }
   }
 
   const areaChartData = computed(() => ({
@@ -389,20 +474,16 @@
       stats.value = [
         { label: 'عملاء جدد', value: formatCount(overview.today.newLeads), sub: 'اليوم', icon: UserPlus, color: '#2563ff', background: '#eff6ff' },
         { label: 'مكالمات اليوم', value: formatCount(overview.today.totalCalls), sub: 'إجمالي مكالمات اليوم', icon: Phone, color: '#8b3dff', background: '#f5f1ff' },
-        { label: 'عملاء مهتمون', value: formatCount(overview.today.byOutcome?.interested), sub: 'اليوم', icon: Star, color: '#ffad00', background: '#fffae9' },
-        { label: 'زيارة مجدولة', value: '—', sub: 'خلال 7 أيام', icon: CalendarDays, color: '#00c88a', background: '#ecfcf5' },
-        { label: 'معدل التحويل', value: '—', sub: 'هذا الشهر', icon: ChartNoAxesCombined, color: '#ff4057', background: '#fff1f3' },
-        { label: 'أداء الفريق', value: '—', sub: 'متوسط الفريق', icon: Award, color: '#00b8d9', background: '#eafcfe' },
+        { label: 'عملاء مهتمون', value: formatCount(overview.leads.byStatus?.interested ?? (overview.leads.byStatus ? 0 : null)), sub: 'إجمالي المهتمين', icon: Star, color: '#ffad00', background: '#fffae9' },
+        { label: 'زيارات اليوم', value: formatCount(overview.today.visits), sub: 'اليوم', icon: CalendarDays, color: '#00c88a', background: '#ecfcf5' },
+        { label: 'إجمالي العملاء', value: formatCount(overview.leads.total), sub: 'العملاء المسجلون', icon: ChartNoAxesCombined, color: '#ff4057', background: '#fff1f3' },
+        { label: 'إعادة الجدولة', value: formatCount(overview.rescheduleDueToday), sub: 'مستحقة اليوم', icon: Award, color: '#00b8d9', background: '#eafcfe' },
       ]
-      weeklyPerformance.value = { labels: [], calls: [], newCustomers: [] }
-      donutLegend.value = []
-      teamPerformance.value = { labels: [], calls: [], transfers: [] }
       activities.value = overview.recentActivity.map(mapActivity)
-      try {
-        upcomingVisits.value = await dashboardService.getUpcomingVisits()
-      } catch {
-        upcomingVisits.value = []
-      }
+      upcomingVisits.value = overview.upcomingVisits.slice(0, 10)
+      visitTotal.value = overview.visitTotal ?? overview.upcomingVisits.length
+      visitHours.value = overview.visitHours
+      nextVisitPage = upcomingVisits.value.length === 10 ? 2 : 1
     } catch (err) {
       loadError.value = err
     } finally {

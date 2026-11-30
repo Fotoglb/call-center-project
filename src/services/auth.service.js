@@ -14,7 +14,8 @@ export const authService = {
     if (response?.success !== true || typeof loginToken !== 'string' || !loginToken.trim() || !user || typeof user !== 'object' || Array.isArray(user)) {
       throw new Error(response?.message || 'استجابة تسجيل الدخول غير مكتملة، يرجى المحاولة مرة أخرى')
     }
-    return { token: loginToken, user, screens: response.data.screens ?? {}, access: response.data.access ?? {} }
+    const sessionUser = { ...user, mustChangePassword: user.mustChangePassword ?? response.data.mustChangePassword }
+    return { token: loginToken, user: sessionUser, screens: response.data.screens ?? {}, access: response.data.access ?? {} }
   },
   logout: () => api.post(ENDPOINTS.auth.logout),
   async me() {

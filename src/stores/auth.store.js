@@ -57,7 +57,11 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const profile = await authService.me()
       const payload = profile?.data ?? profile ?? {}
-      const nextUser = payload.user ?? (payload.id || payload.email ? payload : user.value)
+      const profileUser = payload.user ?? (payload.id || payload.email ? payload : user.value)
+      const required = profileUser?.mustChangePassword ?? payload.mustChangePassword ?? user.value?.mustChangePassword
+      const nextUser = profileUser && typeof required === 'boolean'
+        ? { ...profileUser, mustChangePassword: required }
+        : profileUser
       const hasScreens = payload && payload.screens && typeof payload.screens === 'object'
       const hasAccess = payload && payload.access && typeof payload.access === 'object'
       if (nextUser !== user.value || hasScreens || hasAccess) {

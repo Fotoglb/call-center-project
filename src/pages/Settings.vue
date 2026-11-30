@@ -3,12 +3,13 @@
     <h1 class="text-xl font-bold">الإعدادات</h1>
     <form class="rounded-2xl bg-white border border-gray-200 p-6 space-y-5" :aria-busy="isSubmitting" @submit.prevent="submit">
       <h2 class="text-lg font-semibold">تغيير كلمة المرور</h2>
+      <p v-if="auth.user?.mustChangePassword" class="text-sm text-gray-600">يجب تغيير كلمة المرور للمتابعة.</p>
       <p v-if="error" role="alert" class="text-sm text-red-dark">{{ error }}</p>
       <p v-if="success" role="status" class="text-sm text-green-dark">تم تغيير كلمة المرور بنجاح</p>
       <div v-for="field in fields" :key="field.key" class="space-y-2">
         <Label :for="field.key">{{ field.label }} *</Label>
         <div class="relative">
-          <Input :id="field.key" v-model="form[field.key]" :type="visible[field.key] ? 'text' : 'password'" :autocomplete="field.autocomplete" required :disabled="isSubmitting" class="pe-12" />
+          <Input :id="field.key" v-model="form[field.key]" :type="visible[field.key] ? 'text' : 'password'" inputmode="text" autocapitalize="none" :spellcheck="false" :autocomplete="field.autocomplete" required :disabled="isSubmitting" class="pe-12" />
           <button type="button" class="absolute inset-y-0 end-3 text-gray-500" :aria-label="`${visible[field.key] ? 'إخفاء' : 'إظهار'} ${field.label}`" :aria-pressed="visible[field.key]" @click="visible[field.key] = !visible[field.key]">
             <EyeOff v-if="visible[field.key]" :size="18" /><Eye v-else :size="18" />
           </button>
