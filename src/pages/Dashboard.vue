@@ -15,17 +15,19 @@
 
   <div v-else class="space-y-6">
     <!-- Stats Row -->
-    <div class="grid grid-cols-2 gap-4 lg:grid-cols-6">
+    <div class="dashboard-stats" dir="rtl">
       <div
         v-for="stat in stats"
         :key="stat.label"
-        class="flex flex-col items-center justify-center gap-1 rounded-xl bg-gray-50 p-4 text-center min-h-37.25 lg:items-stretch lg:justify-between lg:gap-0 lg:text-start"
+        class="dashboard-stat"
       >
-        <div class="hidden w-9 h-9 rounded-lg bg-gray-200 lg:block"></div>
-        <div class="space-y-1">
-          <p class="text-2xl font-bold text-gray-900">{{ stat.value }}</p>
-          <p class="text-sm font-medium text-gray-700">{{ stat.label }}</p>
-          <p class="text-xs text-gray-400">{{ stat.sub }}</p>
+        <div class="dashboard-stat-icon" :style="{ color: stat.color, backgroundColor: stat.background }">
+          <component :is="stat.icon" :size="20" :stroke-width="1.5" aria-hidden="true" />
+        </div>
+        <div class="dashboard-stat-copy">
+          <p class="dashboard-stat-value" :title="String(stat.value)"><bdi>{{ stat.value }}</bdi></p>
+          <p class="dashboard-stat-label" :title="stat.label">{{ stat.label }}</p>
+          <p class="dashboard-stat-sub" :title="stat.sub">{{ stat.sub }}</p>
         </div>
       </div>
     </div>
@@ -205,7 +207,7 @@
   const permissions = useAuthStore()
   import { ref, computed, onMounted } from 'vue'
   import { useRouter } from 'vue-router'
-  import { Clock } from '@lucide/vue'
+  import { Clock, UserPlus, Phone, Star, CalendarDays, ChartNoAxesCombined, Award } from '@lucide/vue'
   import { Line, Doughnut } from 'vue-chartjs'
   import {
     Chart as ChartJS,
@@ -383,7 +385,15 @@
     loadError.value = null
     try {
       const overview = await dashboardService.getOverview()
-      stats.value = overview.stats
+      const formatCount = value => value == null ? '—' : new Intl.NumberFormat('en-US').format(value)
+      stats.value = [
+        { label: 'عملاء جدد', value: formatCount(overview.today.newLeads), sub: 'اليوم', icon: UserPlus, color: '#2563ff', background: '#eff6ff' },
+        { label: 'مكالمات اليوم', value: formatCount(overview.today.totalCalls), sub: 'إجمالي مكالمات اليوم', icon: Phone, color: '#8b3dff', background: '#f5f1ff' },
+        { label: 'عملاء مهتمون', value: formatCount(overview.today.byOutcome?.interested), sub: 'اليوم', icon: Star, color: '#ffad00', background: '#fffae9' },
+        { label: 'زيارة مجدولة', value: '—', sub: 'خلال 7 أيام', icon: CalendarDays, color: '#00c88a', background: '#ecfcf5' },
+        { label: 'معدل التحويل', value: '—', sub: 'هذا الشهر', icon: ChartNoAxesCombined, color: '#ff4057', background: '#fff1f3' },
+        { label: 'أداء الفريق', value: '—', sub: 'متوسط الفريق', icon: Award, color: '#00b8d9', background: '#eafcfe' },
+      ]
       weeklyPerformance.value = { labels: [], calls: [], newCustomers: [] }
       donutLegend.value = []
       teamPerformance.value = { labels: [], calls: [], transfers: [] }
@@ -400,6 +410,44 @@
 </script>
 
 <style scoped>
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px;
+}
+.dashboard-stat {
+  min-width: 0;
+  padding: 16px 20px 14px;
+  container-type: inline-size;
+  border-radius: 18px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+}
+.dashboard-stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+.dashboard-stat-copy { width: 100%; min-width: 0; }
+.dashboard-stat-copy p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dashboard-stat-value { font-size: clamp(20px, 20cqi, 26px); font-weight: 700; line-height: 1.25; color: #080808; font-variant-numeric: tabular-nums; }
+.dashboard-stat-label { margin-top: 10px; font-size: clamp(12px, 11cqi, 16px); font-weight: 400; line-height: 1.4; color: #111; }
+.dashboard-stat-sub { margin-top: 6px; font-size: clamp(10px, 8cqi, 11px); line-height: 1.5; color: #9caec4; }
+@media (max-width: 1023px) {
+  .dashboard-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+}
+@media (max-width: 639px) {
+  .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .dashboard-stat { padding: 14px 16px 12px; }
+}
 .activity-list {
   max-height: 360px;
   overflow-y: auto;

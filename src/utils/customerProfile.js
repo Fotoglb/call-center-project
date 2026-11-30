@@ -91,7 +91,8 @@ export function mapCustomerProfile(response) {
     priority: priorityLabels[lead.priority] ?? lead.priority ?? '—',
     assignedAgent: { name: lead.assignedTo?.name ?? '—', role: ({ call_center: 'كول سنتر', data_entry: 'مدخل بيانات', admin: 'أدمن', super_admin: 'سوبر أدمن' })[assignedRole] ?? assignedRole ?? '—', phone: lead.assignedTo?.phone ?? null },
     stats: { fieldVisits: stats.totalVisits, totalCalls: stats.totalCalls, interestPoints: stats.interestScore, daysSinceAdded: stats.daysSinceAdded },
-    interestScore: stats.interestScore ?? lead.interestScore ?? null
+    interestScore: stats.interestScore ?? lead.interestScore ?? null,
+    isUnreachable: lead.isUnreachable === true || lead.isUnreachable === 'true'
   }
   const activities = {
     timeline: (Array.isArray(profile.timeline) ? profile.timeline : []).map((entry, index) => entryView(entry.data ?? {}, ({ activity: 'system', call: 'calls', message: 'messages', note: 'notes', visit: 'visits', document: 'documents' })[entry.type] ?? entry.type, index, entry.at))

@@ -73,7 +73,7 @@
               class="appearance-none w-36 text-xs text-gray-600 bg-white border border-gray-200 rounded-lg ps-3 pe-7 py-2 hover:border-gray-300 focus:outline-none focus:border-indigo-400 cursor-pointer"
             >
               <option value="">نوع المشروع : الكل</option>
-              <option v-for="t in callTypes" :key="t" :value="t">{{ t }}</option>
+              <option v-for="t in callTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
             </select>
             <ChevronDown
               :size="12"
@@ -99,7 +99,7 @@
               class="appearance-none w-36 text-xs text-gray-600 bg-white border border-gray-200 rounded-lg ps-3 pe-7 py-2 hover:border-gray-300 focus:outline-none focus:border-indigo-400 cursor-pointer"
             >
               <option value="">النتيجة : الكل</option>
-              <option v-for="s in stats" :key="s.key" :value="s.key">{{ s.label }}</option>
+              <option v-for="s in outcomeOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
             </select>
             <ChevronDown
               :size="12"
@@ -440,6 +440,7 @@
   const typeFilter = ref('')
   const agentFilter = ref('')
   const statusFilter = ref('')
+  const outcomeOptions = ref([])
   const currentPage = ref(1)
   const pageSize = ref(10)
 
@@ -600,8 +601,8 @@
         ]
       }).catch(error => { loadError.value ??= error }),
       lookupsService.get().then(result => {
-        const types = result.types.map(item => typeof item === 'string' ? item : item.name ?? item.label ?? item.value).filter(Boolean)
-        if (types.length) callTypes.value = types
+        callTypes.value = result.projectTypes
+        outcomeOptions.value = result.callOutcomes
       }).catch(() => {}),
       usersService.options({ role: 'call_center' }).then(response => {
         const body = response?.data ?? response

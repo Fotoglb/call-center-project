@@ -28,7 +28,11 @@ export const lookupsService = {
       messageChannels: Array.isArray(data?.messageChannels) ? data.messageChannels : [],
       visitStatuses: Array.isArray(data?.visitStatuses) ? data.visitStatuses : [],
       roles: Array.isArray(data?.roles) ? data.roles : [],
-      sources: Array.isArray(data?.sources) ? data.sources : [],
+      sources: (Array.isArray(data?.sources) ? data.sources : []).map(item => ({
+        ...item,
+        value: item.id ?? item._id ?? item.value,
+        label: item.name ?? item.label,
+      })).filter(item => item.value && item.label),
       raw: data,
     }
   }

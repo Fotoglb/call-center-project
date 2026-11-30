@@ -14,6 +14,10 @@
       </button>
     </div>
     <template v-else>
+    <div v-if="customer.isUnreachable" class="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="alert">
+      <span class="font-semibold">تنبيه:</span>
+      <span>هذا العميل غير قابل للوصول حاليًا.</span>
+    </div>
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center items-start justify-between gap-3">
       <div>

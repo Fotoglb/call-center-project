@@ -84,6 +84,7 @@ export const reportsService = {
       calls: row.totalCalls,
       newCustomers: row.newLeads,
       conversions: row.converted,
+      performance: row.performance ?? row.level,
     }))
   },
 

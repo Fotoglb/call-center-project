@@ -447,13 +447,7 @@
     projectTypes: [],
     cities: [],
     agents: [],
-    statuses: [
-      { value: 'new', label: 'عميل جديد' },
-      { value: 'interested', label: 'مهتم' },
-      { value: 'not_interested', label: 'غير مهتم' },
-      { value: 'no_answer', label: 'لا يرد' },
-      { value: 'reschedule', label: 'إعادة جدولة' }
-    ],
+    statuses: [],
     dateRanges: [
       { value: 'today', label: 'اليوم' },
       { value: 'yesterday', label: 'أمس' },
@@ -532,17 +526,6 @@
       paginatedCustomers.value = items
       totalCustomers.value = total
       meta.value.cities = [...new Set(items.map(item => item.city).filter(Boolean))]
-      const projectTypes = new Map(
-        meta.value.projectTypes.map(item => [
-          typeof item === 'object' ? String(item.value ?? item.label ?? '') : String(item),
-          typeof item === 'object' ? String(item.label ?? item.value ?? '') : String(item)
-        ])
-      )
-      items.map(item => item.projectType).filter(Boolean).forEach(value => {
-        const normalized = typeof value === 'object' ? value.value ?? value.label : value
-        if (normalized) projectTypes.set(String(normalized), String(typeof value === 'object' ? value.label ?? normalized : normalized))
-      })
-      meta.value.projectTypes = [...projectTypes].filter(([value]) => value).map(([value, label]) => ({ value, label }))
       if (!permissions.can('employees.manage')) {
         const agents = new Map(meta.value.agents.map(item => [item.value, item.label]))
         for (const item of items) {
@@ -551,6 +534,10 @@
           if (id) agents.set(id, assigned?.name || item.agent || id)
         }
         meta.value.agents = [...agents].map(([value, label]) => ({ value, label }))
+      }
+      if (!filtersStarted && !disposed) {
+        filtersStarted = true
+        for (const key of ['source', 'projectType', 'agent']) prepareFilter(key)
       }
     } catch (err) {
       if (version !== requestVersion || controller.signal.aborted || err.code === 'ERR_CANCELED') return
@@ -569,47 +556,44 @@
     return task
   }
 
-  async function loadMeta() {
-    try {
-      const customerMeta = await customersService.getMeta()
-      meta.value.sources = customerMeta.sources
-      return true
-    } catch (error) {
-      notification.error(error.message || 'تعذّر تحميل مصادر العملاء')
-    }
-  }
   async function loadProjectTypes() {
     try {
       const result = await lookupsService.get()
+      if (disposed) return false
       meta.value.projectTypes = result.projectTypes
+      meta.value.sources = result.sources
+      meta.value.statuses = result.callStatuses
       return true
     } catch (error) {
-      notification.error(error.message || 'ØªØ¹Ø°Ù‘Ø± ØªØ­Ù…ÙŠÙ„ Ø£Ù†ÙˆØ§Ø¹ Ø§Ù„Ù…Ø´Ø§Ø±ÙŠØ¹')
+      if (!disposed) notification.error(error.message || 'تعذّر تحميل أنواع المشاريع')
     }
   }
   let disposed = false
+  let filtersStarted = false
+  let filterQueue = Promise.resolve()
   const filterLoading = ref({})
   const loadedFilters = new Set()
   const pendingFilters = new Map()
   function filterGroup(key) {
-    if (key === 'source') return 'sources'
-    if (key === 'projectType') return 'projectTypes'
+    if (['source', 'projectType', 'status'].includes(key)) return 'lookups'
     if (key === 'agent' && permissions.can('employees.manage')) return 'employees'
     return ''
   }
   function prepareFilter(key) {
     const group = filterGroup(key)
-    if (!group || loadedFilters.has(group) || disposed) return
+    if (!group || !filtersStarted || loadedFilters.has(group) || disposed) return
     if (pendingFilters.has(group)) return pendingFilters.get(group)
     filterLoading.value[group] = true
-    const loader = { sources: loadMeta, projectTypes: loadProjectTypes, employees: loadEmployeeOptions }[group]
-    const task = loader().then(success => {
+    const loader = { lookups: loadProjectTypes, employees: loadEmployeeOptions }[group]
+    // Queue both background loads and user retries to avoid concurrent filter requests.
+    const task = filterQueue.then(() => disposed ? false : loader()).then(success => {
       if (success && !disposed) loadedFilters.add(group)
     }).finally(() => {
       filterLoading.value[group] = false
       pendingFilters.delete(group)
     })
     pendingFilters.set(group, task)
+    filterQueue = task.catch(() => {})
     return task
   }
   async function loadEmployeeOptions() {

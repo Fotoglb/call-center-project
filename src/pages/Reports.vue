@@ -164,9 +164,9 @@
             <option value="">توزيع المصادر: الكل</option>
 
             <option
-              v-for="source in sourceLegend"
-              :key="source.sourceId ?? source.label"
-              :value="source.sourceId ?? source.label"
+              v-for="source in sourceOptions"
+              :key="source.value"
+              :value="source.value"
             >
               {{ source.label }}
             </option>
@@ -225,14 +225,18 @@
     <!-- Statistics -->
     <p class="text-[10px] text-gray-400">التقرير اليومي لتاريخ {{ dateTo }}</p>
     <p v-if="dailyError" role="alert" class="text-sm text-red-500">{{ dailyError }}</p>
-    <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+    <div class="report-stats" dir="rtl">
       <div
-        v-for="stat in displayedStats"
+        v-for="(stat, index) in displayedStats"
         :key="stat.label"
-        class="min-w-0 space-y-2 rounded-2xl bg-white p-6"
+        class="report-stat"
       >
+        <div class="report-stat-icon" :style="{ color: statStyles[index].color, backgroundColor: statStyles[index].background }">
+          <component :is="statStyles[index].icon" :size="20" :stroke-width="1.5" aria-hidden="true" />
+        </div>
         <p
-          class="min-h-9"
+          class="report-stat-value"
+          :title="`${stat.value}${typeof stat.value === 'number' ? stat.unit || '' : ''}`"
           :class="
             typeof stat.value === 'number'
               ? 'text-[28px] font-bold text-gray-900'
@@ -242,7 +246,7 @@
           {{ stat.value }}{{ typeof stat.value === 'number' ? stat.unit || '' : '' }}
         </p>
 
-        <p class="text-xs leading-5 text-gray-500">
+        <p class="report-stat-label" :title="stat.label">
           {{ stat.label }}
         </p>
       </div>
@@ -455,7 +459,7 @@
       </div>
 
       <!-- Visit Success -->
-      <div class="min-w-0 overflow-hidden rounded-2xl bg-white p-6">
+      <div class="visit-success-panel min-w-0 overflow-hidden rounded-2xl bg-white p-6">
         <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 class="text-sm font-semibold text-gray-900">معدل نجاح الزيارات</h3>
@@ -478,7 +482,7 @@
           aria-label="تمرير مخطط نجاح الزيارات"
         >
           <div
-            class="visit-success-canvas chart-container relative h-72"
+            class="visit-success-canvas chart-container relative"
             :style="{ width: `${Math.max(720, visitSuccessData.labels.length * 110)}px` }"
           >
             <Bar
@@ -642,6 +646,7 @@
   const permissions = useAuthStore()
   import { useEmployees } from '@/composables/useEmployees'
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+  import { lookupsService } from '@/services/lookups.service'
 
   import { Bar, Doughnut, Line } from 'vue-chartjs'
 
@@ -659,6 +664,12 @@
 
   import {
     CalendarRange,
+    Users,
+    CalendarCheck,
+    ChartNoAxesCombined,
+    Phone,
+    MapPin,
+    Clock,
     ChevronDown,
     Download,
     Loader2,
@@ -690,6 +701,14 @@
   const period = ref('daily')
   const agentFilter = ref('')
   const sourceFilter = ref('')
+  const sourceOptions = ref([])
+  onMounted(async () => {
+    try {
+      sourceOptions.value = (await lookupsService.get()).sources
+    } catch (error) {
+      notification.error(error.message || 'تعذّر تحميل خيارات المصادر')
+    }
+  })
   const isLoading = ref(true)
 
   const periodLabels = {
@@ -786,6 +805,14 @@
    * -------------------------------------- */
 
   const stats = ref([])
+  const statStyles = [
+    { icon: Users, color: '#2563ff', background: '#eff6ff' },
+    { icon: CalendarCheck, color: '#00c88a', background: '#ecfcf5' },
+    { icon: ChartNoAxesCombined, color: '#ff4057', background: '#fff1f3' },
+    { icon: Phone, color: '#8b3dff', background: '#f5f1ff' },
+    { icon: MapPin, color: '#ffad00', background: '#fffae9' },
+    { icon: Clock, color: '#00b8d9', background: '#eafcfe' },
+  ]
   const dailyData = ref({})
   const overviewData = ref({ cards: {}, sources: {}, trend: [] })
   const overviewError = ref('')
@@ -1173,6 +1200,9 @@
       ...barOptions.scales,
       x: {
         ...barOptions.scales.x,
+        display: true,
+        border: { display: true, color: '#CBD5E1' },
+        grid: { display: true, drawOnChartArea: false, drawTicks: true, tickLength: 5, color: '#CBD5E1' },
         title: {
           display: true,
           text: 'التاريخ',
@@ -1182,6 +1212,9 @@
       },
       y: {
         ...barOptions.scales.y,
+        display: true,
+        border: { display: true, color: '#CBD5E1' },
+        grid: { ...barOptions.scales.y.grid, drawTicks: true, tickLength: 5, tickColor: '#CBD5E1' },
         min: 0,
         beginAtZero: true,
         grace: '20%',
@@ -1432,7 +1465,6 @@
         color: row.color || '#94a3b8'
       }))
       sourcesTotal.value = overview.sources?.total ?? null
-      if (!sourceRows.some(row => row.sourceId === sourceFilter.value)) sourceFilter.value = ''
       const trend = overview.trend ?? []
       conversionTrendRaw.value = {
         labels: trend.map(row => row.date),
@@ -1550,7 +1582,7 @@
         (reportEmployeeOptions.value.find(employee => employee.id === agentFilter.value)?.name ||
           'الكل') +
         ' | المصدر: ' +
-        (sourceLegend.value.find(source => (source.sourceId ?? source.label) === sourceFilter.value)
+        (sourceOptions.value.find(source => source.value === sourceFilter.value)
           ?.label || 'الكل'),
       exportedAt: new Date().toLocaleString('ar', {
         calendar: 'gregory',
@@ -1809,6 +1841,17 @@
 </script>
 
 <style scoped>
+  .report-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; min-width: 0; }
+  .report-stat { min-width: 0; padding: 16px 20px 14px; container-type: inline-size; border-radius: 18px; background: white; display: flex; flex-direction: column; align-items: flex-start; text-align: start; }
+  .report-stat-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-bottom: 8px; }
+  .report-stat p { width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .report-stat-value { font-size: clamp(20px, 20cqi, 26px); line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .report-stat-label { margin-top: 10px; font-size: clamp(12px, 11cqi, 16px); font-weight: 400; line-height: 1.4; color: #111; }
+  @media (max-width: 1023px) { .report-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 639px) {
+    .report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .report-stat { padding: 14px 16px 12px; }
+  }
   .employee-donut-panel {
     height: 450px;
     display: flex;
@@ -1873,10 +1916,23 @@
     overscroll-behavior-x: contain;
     flex: 1;
   }
+  .visit-success-panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .visit-success-panel > div:first-child {
+    flex-shrink: 0;
+  }
   .visit-success-scroll {
+    display: flex;
+    align-items: stretch;
+    min-height: 0;
     padding-top: 24px;
-    padding-bottom: 36px;
     box-sizing: border-box;
+  }
+  .visit-success-canvas {
+    flex-shrink: 0;
+    min-width: 100%;
   }
   .sources-panel > h3 {
     font-size: 18px;
@@ -1910,7 +1966,8 @@
     margin-block: 8px 12px;
   }
   .report-secondary-charts > div {
-    min-height: 400px;
+    height: 450px;
+    min-height: 450px;
   }
   @media (min-width: 1024px) {
     .report-main-charts {

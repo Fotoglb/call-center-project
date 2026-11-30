@@ -306,6 +306,17 @@
 
                 <!-- Customer Data Tab -->
                 <div v-if="activeTab === 'data'" class="customer-call-data space-y-3">
+                  <label class="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800 cursor-pointer">
+                    <input
+                      v-model="selectedCall.isUnreachable"
+                      type="checkbox"
+                      class="h-4 w-4 accent-amber-500"
+                      :disabled="isUnreachableSaving || !permissions.can('customers.viewEdit')"
+                      @change="updateUnreachableStatus"
+                    />
+                    <span>العميل غير قابل للوصول</span>
+                    <span v-if="isUnreachableSaving" class="text-xs text-amber-600">جارٍ الحفظ...</span>
+                  </label>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="space-y-1.5">
                       <Label for="dataAgent">الموظف المسؤول</Label>
@@ -558,6 +569,7 @@
   const isLoading = ref(true)
   const loadError = ref(null)
   const isSaving = ref(false)
+  const isUnreachableSaving = ref(false)
   const historyEntries = ref([])
   const historyTotal = ref(0)
   const headerTags = computed(() => [...new Set([
@@ -572,19 +584,13 @@
   const historyLimit = 20
   let historyVersion = 0
 
-  const filterTabs = [
-    { key: 'all', label: 'الكل' },
-    { key: 'interested', label: 'مهتم' },
-    { key: 'not_interested', label: 'غير مهتم' },
-    { key: 'no_answer', label: 'لا يرد' },
-    { key: 'reschedule', label: 'إعادة جدولة' }
-  ]
+  const filterTabs = ref([{ key: 'all', label: 'الكل' }])
 
   const tabs = [
     { key: 'history', label: 'تاريخ التواصل' },
     { key: 'data', label: 'بيانات العميل' }
   ]
-  const permittedFilterTabs = computed(() => filterTabs.filter(tab => tab.key !== 'visit' && permissions.can('callCenter.queue')))
+  const permittedFilterTabs = computed(() => filterTabs.value.filter(tab => tab.key !== 'visit' && permissions.can('callCenter.queue')))
 
   const projectTypes = ref([])
   const sourceOptions = ref([])
@@ -594,6 +600,7 @@
   onMounted(async () => {
     await Promise.allSettled([
       lookupsService.get().then(result => {
+        filterTabs.value = [{ key: 'all', label: 'الكل' }, ...result.callStatuses.map(item => ({ key: item.value, label: item.label }))]
         const types = (result.projectTypes ?? []).map(item => typeof item === 'string' ? item : item.value ?? item.label).filter(Boolean)
         if (types.length) projectTypes.value = types
         const labels = new Map((result.callOutcomes ?? []).map(item => [item.value, item.label]))
@@ -871,6 +878,23 @@
     if (isSaving.value) return
     selectedCallId.value = call.id
     activeTab.value = 'data'
+  }
+
+  async function updateUnreachableStatus() {
+    if (!selectedCall.value || isUnreachableSaving.value) return
+    const leadId = selectedCall.value.leadId
+    if (typeof leadId !== 'string' || !leadId.trim()) return
+    const nextValue = Boolean(selectedCall.value.isUnreachable)
+    isUnreachableSaving.value = true
+    try {
+      await customersService.update(leadId, { isUnreachable: nextValue })
+      notification.success(nextValue ? 'تم تحديد العميل غير قابل للوصول' : 'تم إلغاء حالة غير قابل للوصول')
+    } catch (error) {
+      selectedCall.value.isUnreachable = !nextValue
+      notification.error(error?.message || 'تعذّر تحديث حالة الوصول للعميل')
+    } finally {
+      isUnreachableSaving.value = false
+    }
   }
 
   async function saveCallResult() {
