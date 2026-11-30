@@ -454,7 +454,7 @@
     if (!form.value.phone.trim()) e.phone = 'رقم الجوال مطلوب'
     else if (!/^\+[1-9]\d{1,14}$/.test(internationalPhone(form.value.phone, form.value.countryCode))) e.phone = 'أدخل رقم جوال دوليًا صحيحًا'
     if (!form.value.source) e.source = 'المصدر مطلوب'
-    if (!projectTypes.includes(form.value.projectType)) e.projectType = 'اختر نوع مشروع العميل'
+    if (!projectTypes.value.includes(form.value.projectType)) e.projectType = 'اختر نوع مشروع العميل'
     if (form.value.createdAt) {
       const date = new Date(`${form.value.createdAt}T00:00:00.000Z`)
       if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== form.value.createdAt) e.createdAt = 'أدخل تاريخًا صحيحًا'
