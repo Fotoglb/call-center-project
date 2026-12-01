@@ -86,11 +86,7 @@
             v-for="(call, idx) in filteredCalls"
             :key="call.id"
             class="queue-entry relative w-full flex items-start gap-3 px-3 py-4 transition-colors text-start cursor-pointer rounded-md border-r-4"
-            :class="
-              selectedCallId === call.id
-                ? 'bg-blue-light border-blue-dark'
-                : 'border-transparent hover:bg-white'
-            "
+            :class="selectedCallId === call.id ? 'bg-blue-light border-blue-dark' : 'border-transparent hover:bg-white'"
             @click="selectCall(call)"
           >
             <!-- Number badge -->

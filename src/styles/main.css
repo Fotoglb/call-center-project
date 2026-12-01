@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+table th,
+table td {
+  text-align: center !important;
+}
+
+table td > .flex {
+  justify-content: center;
+}
+
 @theme {
   --color-primary: #00203f;
   --color-secondary: #2ea4dc;

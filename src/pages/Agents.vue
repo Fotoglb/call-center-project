@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="call-history space-y-5" dir="rtl">
     <!-- Page Header -->
     <div class="md:flex md:space-y-0 space-y-3 items-start justify-between">
@@ -129,34 +129,34 @@
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full text-xs">
+        <table class="w-full text-center text-xs">
           <thead class="bg-gray-100 border-b border-gray-200">
             <tr>
-              <th class="text-start px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 اسم العميل
               </th>
-              <th class="text-start px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 رقم الجوال
               </th>
-              <th class="text-start px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 الموظف المسؤول
               </th>
-              <th class="text-start px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 نوع المشروع
               </th>
-              <th class="text-start px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 موعد الاتصال القادم
               </th>
-              <th class="text-start px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 آخر تواصل
               </th>
-              <th class="text-start px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 مدة المكالمة
               </th>
-              <th class="text-start px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 الحالة
               </th>
-              <th class="text-start px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 ملاحظات
               </th>
             </tr>
@@ -180,11 +180,12 @@
             <tr
               v-for="call in filteredCalls"
               :key="call.id"
-              class="hover:bg-gray-100 transition-colors"
+              class="transition-colors"
+              :class="call.isUnreachable ? 'bg-[#ffffcc] hover:bg-[#ffffcc]' : 'hover:bg-gray-100'"
             >
-              <td class="px-4 py-3">
+              <td class="px-4 py-3 text-center">
                 <div
-                  class="flex items-center gap-2 cursor-pointer"
+                  class="flex items-center justify-center gap-2 cursor-pointer"
                   @click="call.leadId && router.push({ name: 'CustomerProfile', params: { id: call.leadId } })"
                 >
                   <span
@@ -193,19 +194,19 @@
                   >
                 </div>
               </td>
-              <td class="px-4 py-3 text-gray-500 tabular-nums" dir="ltr">{{ call.phone }}</td>
-              <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ call.agent }}</td>
-              <td class="px-4 py-3">
+              <td class="px-4 py-3 text-center text-gray-500 tabular-nums" dir="ltr">{{ call.phone }}</td>
+              <td class="px-4 py-3 text-center text-gray-600 whitespace-nowrap">{{ call.agent }}</td>
+              <td class="px-4 py-3 text-center">
                 <span class="font-medium whitespace-nowrap" :class="typeClass(call.type)">{{
                   call.type
                 }}</span>
               </td>
-              <td class="px-4 py-3 text-gray-400 tabular-nums whitespace-nowrap">
+              <td class="px-4 py-3 text-center text-gray-400 tabular-nums whitespace-nowrap">
                 {{ call.date }}
               </td>
-              <td class="px-4 py-3 tabular-nums text-gray-500 whitespace-nowrap">{{ call.lastContact }}</td>
-              <td class="px-4 py-3 tabular-nums text-gray-500" dir="ltr">{{ formatDuration(call.durationSec) }}</td>
-              <td class="px-4 py-3">
+              <td class="px-4 py-3 text-center tabular-nums text-gray-500 whitespace-nowrap">{{ call.lastContact }}</td>
+              <td class="px-4 py-3 text-center tabular-nums text-gray-500" dir="ltr">{{ formatDuration(call.durationSec) }}</td>
+              <td class="px-4 py-3 text-center">
                 <span
                   class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap"
                   :class="statusClass(call.status)"
@@ -213,7 +214,7 @@
                   {{ call.status }}
                 </span>
               </td>
-              <td class="px-4 py-3 text-gray-500 max-w-55 truncate" :title="call.note">
+              <td class="px-4 py-3 text-center text-gray-500 max-w-55 truncate" :title="call.note">
                 {{ call.note }}
               </td>
             </tr>
@@ -651,3 +652,4 @@
 .history-table input[type='checkbox'] { accent-color: #4097f4; cursor: pointer; }
 @media (max-width: 640px) { .history-panel { padding: 16px; } .history-stats > button { padding: 14px; min-height: 150px; } }
 </style>
+
