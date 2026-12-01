@@ -183,7 +183,7 @@
           <div class="relative w-32 h-32 shrink-0" role="img" :aria-label="`نقاط الاهتمام: ${customer.interestScore ?? 'لا توجد بيانات'}`">
             <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90" aria-hidden="true">
               <circle cx="50" cy="50" r="43" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="8" />
-              <circle cx="50" cy="50" r="43" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" :stroke-dashoffset="100 - Math.min(100, Math.max(0, Number(customer.interestScore) || 0))" />
+              <circle v-if="customer.interestScore != null" cx="50" cy="50" r="43" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" :stroke-dashoffset="100 - Math.min(100, Math.max(0, Number(customer.interestScore)))" />
             </svg>
             <span class="absolute inset-0 flex items-center justify-center text-3xl text-white" dir="ltr">{{ customer.interestScore === null ? '—' : `${customer.interestScore}%` }}</span>
           </div>
@@ -193,12 +193,13 @@
         <div class="bg-white rounded-2xl flex flex-col">
           <!-- Tabs -->
           <div
-            class="flex items-center gap-1 px-5 pt-4 border-b border-gray-200 shrink-0 overflow-x-auto"
+            dir="rtl"
+            class="flex min-h-[66px] items-stretch justify-start gap-1 px-6 border-b border-gray-100 shrink-0 overflow-x-auto"
           >
             <button
               v-for="tab in activityTabs"
               :key="tab.key"
-              class="px-4 py-2 text-xs font-medium rounded-t-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              class="px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
               :class="
                 activeActivityTab === tab.key
                   ? 'text-blue border-b-2 border-blue'
@@ -211,7 +212,57 @@
           </div>
 
           <!-- Timeline -->
-          <div class="activity-timeline-list p-4 space-y-5">
+          <div v-if="activeActivityTab === 'visits'" dir="rtl" class="max-h-[680px] space-y-4 overflow-y-auto px-6 pt-7 pb-[30px]">
+            <article v-for="visit in activityLog.visits" :key="visit.id" class="relative min-h-[154px] rounded-lg bg-[#fffbeb] p-4 text-[#92400e]">
+              <div class="flex h-full items-start justify-between gap-3">
+                <div class="flex min-w-0 flex-1 items-start gap-3">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#fef3c7] text-[#d97706]">
+                    <MapPin :size="20" />
+                  </span>
+                  <div class="min-w-0 flex-1 text-right">
+                    <h3 class="min-h-10 pe-20 text-[16px] font-medium leading-6">{{ visit.visitTitle || visit.title }}</h3>
+                    <p class="mt-3 min-h-6 text-[14px] leading-6">{{ visit.note }}</p>
+                    <p class="mt-3 text-[14px] leading-6 text-[#d97706]">
+                      <bdi>{{ visit.date }}</bdi><template v-if="visit.time"> - <bdi>{{ visit.time }}</bdi></template>
+                      <template v-if="visit.meta"> – <bdi>{{ visit.meta }}</bdi></template>
+                    </p>
+                  </div>
+                </div>
+                <span class="absolute end-4 top-4 rounded-lg bg-[#fef3c7] px-3 py-1 text-[12px] font-normal leading-5 text-[#d97706]">
+                  {{ ({ scheduled: 'مجدولة', confirmed: 'مؤكدة', pending: 'قيد التأكيد', done: 'مكتملة', completed: 'مكتملة', cancelled: 'ملغاة', canceled: 'ملغاة' })[visit.visitStatus] ?? visit.visitStatus ?? '—' }}
+                </span>
+              </div>
+            </article>
+            <p v-if="!activityLog.visits.length" class="py-8 text-center text-sm text-gray-400">لا توجد زيارات</p>
+          </div>
+          <div v-else-if="activeActivityTab === 'calls'" dir="rtl" class="space-y-4 px-6 py-7">
+            <article v-for="entry in activityLog.calls" :key="entry.id" class="rounded-lg bg-[#f8f9fb] p-4 text-right">
+              <div class="flex items-start gap-4">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" :class="entry.answered === false ? 'bg-red-50 text-red-500' : 'bg-emerald-50 text-emerald-500'">
+                  <component :is="entry.answered === false ? PhoneMissed : Phone" :size="16" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex min-h-7 flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                    <h3 class="text-[16px] font-medium leading-6 text-[#171717]">
+                      {{ entry.callData?.direction === 'outbound' ? 'مكالمة هاتفية صادرة' : entry.title }}<template v-if="entry.answered === false"> – لم يرد</template>
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-2 text-[12px] leading-5">
+                      <span v-if="entry.tag" class="rounded-lg px-3 py-1 text-[11px]" :class="entry.callData?.outcome === 'reschedule' ? 'bg-emerald-50 text-emerald-600' : entry.tagClass">
+                        {{ entry.callData?.outcome === 'reschedule' ? 'متابعة مجدولة' : entry.tag }}
+                      </span>
+                      <span class="whitespace-nowrap text-[#999999]" dir="rtl"><bdi>{{ entry.date }}</bdi><template v-if="entry.time"> - <bdi>{{ entry.time }}</bdi></template></span>
+                    </div>
+                  </div>
+                  <p v-if="entry.note || entry.duration !== null" class="mt-2 text-[14px] leading-6 text-[#999999]">
+                    <span v-if="entry.note">{{ entry.note }}</span><template v-if="entry.duration !== null">{{ entry.note ? '، ' : '' }}مدة المكالمة: <bdi>{{ entry.duration }}</bdi> دقيقة</template>
+                  </p>
+                  <p v-if="entry.meta" class="mt-2 text-[12px] leading-5 text-[#999999]">الموظف: {{ entry.meta }}</p>
+                </div>
+              </div>
+            </article>
+            <p v-if="!activityLog.calls.length" class="py-8 text-center text-xs text-gray-400">لا توجد مكالمات</p>
+          </div>
+          <div v-else class="activity-timeline-list p-4 space-y-5">
             <div class="activity-items space-y-5">
             <p v-if="!filteredActivity.length" class="text-xs text-gray-400 text-center">لا توجد بيانات</p>
             <div v-for="(entry, index) in filteredActivity" :key="entry.id" class="relative flex gap-5">

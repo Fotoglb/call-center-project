@@ -250,7 +250,7 @@
                 <div v-if="activeTab === 'history'" class="space-y-3">
                   <div class="flex items-center justify-between gap-3 mb-3">
                     <p class="text-base font-medium text-gray-900">سجل المحادثات</p>
-                    <span v-if="!historyLoading && !historyError" class="text-sm text-gray-400">{{ historyTotal }} تفاعلات</span>
+                    <span v-if="!historyLoading && !historyError" class="text-sm text-gray-400">{{ historyTotal ?? '—' }} تفاعلات</span>
                   </div>
                   <p v-if="historyLoading" class="text-sm text-gray-500">جارٍ تحميل سجل المكالمات...</p>
                   <div v-else-if="historyError" role="alert" class="text-sm text-red-500">
@@ -567,7 +567,7 @@
   const isSaving = ref(false)
   const isUnreachableSaving = ref(false)
   const historyEntries = ref([])
-  const historyTotal = ref(0)
+  const historyTotal = ref(null)
   const headerTags = computed(() => [...new Set([
     selectedCall.value?.source,
     selectedCall.value?.workType,
@@ -678,6 +678,7 @@
   const queuePage = ref(1)
   const queueLimit = 10
   const queueTotal = ref(null)
+  const queueHasMore = ref(false)
   const isLoadingMore = ref(false)
   const queueDate = ref('')
   const queueDateLabel = computed(() => {
@@ -698,7 +699,7 @@
   const isRescheduleList = computed(() => activeFilter.value === 'reschedule')
   let loadVersion = 0
 
-  const canLoadMore = computed(() => !searchQuery.value.trim() && queueTotal.value != null && callsList.value.length < queueTotal.value)
+  const canLoadMore = computed(() => !searchQuery.value.trim() && (queueTotal.value == null ? queueHasMore.value : callsList.value.length < queueTotal.value))
 
   async function loadCalls({ append = false } = {}) {
     const requestVersion = ++loadVersion
@@ -713,6 +714,7 @@
       resultNote.value = ''
       queuePage.value = 1
       queueTotal.value = null
+      queueHasMore.value = false
     } else {
       isLoadingMore.value = true
     }
@@ -747,11 +749,10 @@
       if (!query) {
         queuePage.value = page
         const rawTotal = queue.meta?.total ?? queue.meta?.count ?? queue.meta?.pagination?.total
-        queueTotal.value = Number.isFinite(Number(rawTotal))
+        queueTotal.value = rawTotal != null && rawTotal !== '' && typeof rawTotal !== 'boolean' && Number.isSafeInteger(Number(rawTotal)) && Number(rawTotal) >= 0
           ? Number(rawTotal)
-          : queue.items.length < queueLimit || (append && callsList.value.length === previousLength)
-            ? callsList.value.length
-            : callsList.value.length + 1
+          : null
+        queueHasMore.value = queue.items.length === queueLimit && (!append || callsList.value.length > previousLength)
       } else {
         queueTotal.value = queue.items.length
       }
@@ -822,7 +823,7 @@
   async function loadHistory() {
     const version = ++historyVersion
     historyEntries.value = []
-    historyTotal.value = 0
+    historyTotal.value = null
     historyError.value = ''
     historyLoading.value = false
     if (activeTab.value !== 'history' || !selectedCall.value) return

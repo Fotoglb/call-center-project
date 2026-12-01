@@ -72,10 +72,12 @@
         <span v-if="unreadCount > 0" class="absolute top-1.5 inset-e-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
       </button>
       <div v-if="notificationsOpen" class="absolute inset-e-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-2 shadow-lg" dir="rtl">
-        <div class="flex items-center justify-between px-2 py-2 border-b border-gray-100"><span class="text-sm font-semibold">الإشعارات ({{ unreadCount }})</span><button type="button" class="text-xs text-blue" :disabled="markingAll || !unreadCount" @click="markAllRead">تحديد الكل كمقروء</button></div>
+        <div class="flex items-center justify-between px-2 py-2 border-b border-gray-100"><span class="text-sm font-semibold">الإشعارات ({{ unreadCount ?? '—' }})</span><button type="button" class="text-xs text-blue" :disabled="markingAll || loadingNotifications || !unreadCount" @click="markAllRead">تحديد الكل كمقروء</button></div>
+        <p v-if="loadingNotifications" class="p-6 text-center text-xs text-gray-400">جارٍ تحميل الإشعارات...</p>
+        <p v-else-if="notificationError" role="alert" class="p-6 text-center text-xs text-red-500">{{ notificationError }}</p>
         <div class="max-h-80 overflow-y-auto">
           <button v-for="item in notifications" :key="item.id" type="button" class="w-full rounded-lg p-3 text-start hover:bg-gray-50" :class="{ 'bg-blue-50/50': !item.isRead }" @click="markRead(item)"><p class="text-xs font-semibold text-gray-800">{{ item.title }}</p><p class="mt-1 text-xs text-gray-500">{{ item.body }}</p><p class="mt-1 text-[10px] text-gray-400">{{ formatNotificationDate(item.createdAt) }}</p></button>
-          <p v-if="!notifications.length" class="p-6 text-center text-xs text-gray-400">لا توجد إشعارات</p>
+          <p v-if="!loadingNotifications && !notificationError && !notifications.length" class="p-6 text-center text-xs text-gray-400">لا توجد إشعارات</p>
         </div>
       </div>
       </div>
@@ -138,9 +140,26 @@
   const notificationsRef = ref(null)
   const notificationsOpen = ref(false)
   const notifications = ref([])
-  const unreadCount = ref(0)
+  const unreadCount = ref(null)
+  const loadingNotifications = ref(false)
+  const notificationError = ref('')
   const markingAll = ref(false)
-  async function loadNotifications() { try { const [list, count] = await Promise.all([notificationsService.list(), notificationsService.unreadCount()]); notifications.value = list.items; unreadCount.value = count } catch { /* optional UI */ } }
+  async function loadNotifications() {
+    if (loadingNotifications.value) return
+    loadingNotifications.value = true
+    notificationError.value = ''
+    try {
+      const [list, count] = await Promise.all([notificationsService.list(), notificationsService.unreadCount()])
+      notifications.value = list.items
+      unreadCount.value = count
+    } catch (error) {
+      notifications.value = []
+      unreadCount.value = null
+      notificationError.value = error.message || 'تعذّر تحميل الإشعارات'
+    } finally {
+      loadingNotifications.value = false
+    }
+  }
   async function toggleNotifications() { notificationsOpen.value = !notificationsOpen.value; if (notificationsOpen.value) await loadNotifications() }
   async function markRead(item) { if (item.isRead) return; try { await notificationsService.markRead(item.id); item.isRead = true; unreadCount.value = Math.max(0, unreadCount.value - 1) } catch { /* keep unread */ } }
   async function markAllRead() { if (markingAll.value || !unreadCount.value) return; markingAll.value = true; try { await notificationsService.markAllRead(); notifications.value.forEach(item => { item.isRead = true }); unreadCount.value = 0 } finally { markingAll.value = false } }

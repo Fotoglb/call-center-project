@@ -1286,14 +1286,15 @@
   )
   const employeeMetric = ref('calls')
   const employeeMetricTotal = computed(() =>
-    currentEmployeeRows.value.reduce(
-      (sum, employee) => sum + Math.max(0, Number(employee[employeeMetric.value]) || 0),
+    currentEmployeeRows.value.some(employee => typeof employee[employeeMetric.value] !== 'number' || !Number.isFinite(employee[employeeMetric.value]) || employee[employeeMetric.value] < 0)
+      ? null : currentEmployeeRows.value.reduce(
+      (sum, employee) => sum + employee[employeeMetric.value],
       0
     )
   )
   const employeeDistribution = computed(() =>
-    currentEmployeeRows.value.map((employee, index) => {
-      const value = Math.max(0, Number(employee[employeeMetric.value]) || 0)
+    employeeMetricTotal.value === null ? [] : currentEmployeeRows.value.map((employee, index) => {
+      const value = employee[employeeMetric.value]
       return {
         id: employee.id,
         name: employee.name,
@@ -1433,27 +1434,26 @@
     if (request === reportRequest) {
       const overview = overviewData.value
       const cards = overview.cards ?? {}
-      const daily = dailyData.value ?? {}
       stats.value = [
         {
           label: 'إجمالي العملاء',
-          value: cards.totalLeads ?? daily.totalLeads ?? daily.newLeads ?? ''
+          value: cards.totalLeads ?? '—'
         },
-        { label: 'تم التحويل للزيارة', value: cards.converted ?? daily.converted ?? '' },
+        { label: 'تم التحويل للزيارة', value: cards.converted ?? '—' },
         {
           label: 'معدل التحويل',
-          value: cards.conversionRate ?? daily.conversionRate ?? '',
+          value: cards.conversionRate ?? '—',
           unit: '%'
         },
-        { label: 'إجمالي المكالمات', value: cards.totalCalls ?? daily.totalCalls ?? '' },
+        { label: 'إجمالي المكالمات', value: cards.totalCalls ?? '—' },
         {
           label: 'الزيارة الميدانية',
-          value: cards.fieldVisitRate ?? daily.visits ?? daily.fieldVisitRate ?? '',
-          unit: cards.fieldVisitRate != null && daily.visits == null ? '%' : ''
+          value: cards.fieldVisitRate ?? '—',
+          unit: cards.fieldVisitRate != null ? '%' : ''
         },
         {
           label: 'متوسط وقت التحويل',
-          value: cards.avgConversionDays ?? daily.avgConversionDays ?? '',
+          value: cards.avgConversionDays ?? '—',
           unit: 'يوم'
         }
       ]

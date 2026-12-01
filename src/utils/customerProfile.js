@@ -2,9 +2,12 @@ const statusLabels = { new: 'عميل جديد', interested: 'مهتم', not_int
 const priorityLabels = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' }
 
 function entryView(record, category, index, at) {
-  const date = new Date(at ?? record.startedAt ?? record.uploadedAt ?? record.createdAt)
+  const rawDate = category === 'visits'
+    ? record.scheduledAt ?? at ?? undefined
+    : at ?? record.startedAt ?? record.uploadedAt ?? record.createdAt
+  const date = new Date(rawDate ?? undefined)
   const validDate = Number.isFinite(date.getTime())
-  const duration = Number(record.durationSec)
+  const duration = record.durationSec == null || record.durationSec === '' ? NaN : Number(record.durationSec)
   let fileUrl = null
   if (typeof record.fileUrl === 'string') {
     const rawUrl = record.fileUrl.match(/^\[[^\]]*\]\((https?:\/\/[^\s]+)\)$/)?.[1] ?? record.fileUrl
@@ -16,18 +19,23 @@ function entryView(record, category, index, at) {
   return {
     id: record.id ?? record._id ?? `${category}-${index}`,
     category,
+    visitStatus: category === 'visits' ? record.status ?? '' : '',
+    visitTitle: category === 'visits' ? record.title ?? '' : '',
     callData: category === 'calls' ? {
       leadId: typeof record.leadId === 'object' ? record.leadId?.id ?? record.leadId?._id : record.leadId,
       direction: record.direction, outcome: record.outcome, durationSec: record.durationSec,
       nextCallAt: record.nextCallAt, rescheduleReason: record.rescheduleReason,
     } : null,
     title: category === 'calls' ? ({ outbound: 'مكالمة صادرة', inbound: 'مكالمة واردة' })[record.direction] ?? 'مكالمة'
+      : category === 'visits' ? record.title ?? '—'
       : category === 'documents' ? record.fileName ?? 'وثيقة'
       : category === 'messages' ? 'رسالة'
       : category === 'notes' ? 'ملاحظة'
       : record.action === 'lead_added' ? 'إضافة العميل' : ({ system: 'نشاط', visits: 'زيارة' })[category] ?? 'نشاط',
-    note: record.description ?? record.resultNotes ?? record.text ?? record.body ?? record.content ?? '',
-    meta: record.userId?.name ?? record.uploadedBy?.name ?? '',
+    note: category === 'visits' ? record.description ?? ''
+      : record.description ?? record.resultNotes ?? record.text ?? record.body ?? record.content ?? '',
+    meta: category === 'visits' ? record.userId?.name ?? ''
+      : record.userId?.name ?? record.uploadedBy?.name ?? '',
     fileUrl,
     duration: category === 'calls' && record.durationSec != null && Number.isInteger(duration) && duration >= 0
       ? `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, '0')}` : null,

@@ -46,6 +46,9 @@ export const dashboardService = {
     const response = await api.get(ENDPOINTS.dashboard.overview)
     if (response?.success === false) throw new Error(response.message || 'تعذّر تحميل لوحة التحكم')
     const data = response?.data ?? response
+    if (!data || typeof data !== 'object' || Array.isArray(data) || (!data.today && !data.leads)) {
+      throw new Error('تعذّر قراءة بيانات لوحة التحكم')
+    }
     const today = data?.today ?? {}
     const queue = data?.queue ?? {}
     const leads = data?.leads ?? {}

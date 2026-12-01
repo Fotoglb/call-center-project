@@ -5,6 +5,16 @@ table td {
   text-align: center !important;
 }
 
+table thead th {
+  color: #121212;
+  font-weight: 600;
+}
+
+table tbody tr:not(:has(td[colspan])) td:first-child {
+  color: #121212;
+  font-weight: 700;
+}
+
 table td > .flex {
   justify-content: center;
 }

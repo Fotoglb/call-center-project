@@ -37,9 +37,7 @@ function mapCall(item, queue = false) {
     // Queue responses use lastCallDurationSec; keep the legacy alias for existing views.
     lastCallDurationSec: item.lastCallDurationSec ?? item.lastDurationSec ?? lead.lastCallDurationSec ?? lead.lastDurationSec ?? null,
     lastDurationSec: item.lastCallDurationSec ?? item.lastDurationSec ?? lead.lastCallDurationSec ?? lead.lastDurationSec ?? null,
-    lastContact: Number.isFinite(Date.parse(item.updatedAt ?? lead.updatedAt))
-      ? new Date(item.updatedAt ?? lead.updatedAt).toLocaleString('ar', { calendar: 'gregory', dateStyle: 'short', timeStyle: 'short' })
-      : Number.isFinite(Date.parse(lead.lastContactAt ?? item.lastContactAt))
+    lastContact: Number.isFinite(Date.parse(lead.lastContactAt ?? item.lastContactAt))
         ? new Date(lead.lastContactAt ?? item.lastContactAt).toLocaleString('ar', { calendar: 'gregory', dateStyle: 'short', timeStyle: 'short' })
       : item.lastContact ?? '—',
     agent: item.agent ?? item.userId?.name ?? lead.assignedTo?.name ?? '—',
@@ -87,7 +85,6 @@ export const callsService = {
       id,
       leadId: id,
       position,
-      state: 'pending',
     }, true)
   },
   async getQueue({ signal, q = '', status = 'all', page = 1, limit = 10 } = {}) {
@@ -131,10 +128,10 @@ export const callsService = {
     const body = data?.data ?? data
     const items = readItems(data).map(item => mapCall(item))
     const rawTotal = data?.meta?.total ?? body?.meta?.total ?? body?.pagination?.total ?? body?.total
-    const total = rawTotal == null ? items.length : Number(rawTotal)
+    const total = rawTotal == null || rawTotal === '' || typeof rawTotal === 'boolean' ? null : Number(rawTotal)
     return {
       items,
-      total: Number.isSafeInteger(total) && total >= 0 ? total : items.length,
+      total: Number.isSafeInteger(total) && total >= 0 ? total : null,
       stats: body?.stats ?? data?.stats ?? null
     }
   },
@@ -158,7 +155,9 @@ export const callsService = {
           ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '—',
       }
     })
-    return includeMeta ? { items, total: response?.meta?.total ?? items.length } : items
+    const rawTotal = response?.meta?.total
+    const total = rawTotal == null || rawTotal === '' || typeof rawTotal === 'boolean' ? null : Number(rawTotal)
+    return includeMeta ? { items, total: Number.isSafeInteger(total) && total >= 0 ? total : null } : items
   },
 
 }

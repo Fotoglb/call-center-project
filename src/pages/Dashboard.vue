@@ -55,7 +55,7 @@
         <div v-if="weeklyPerformance.labels.length" class="relative min-h-52 min-w-0 flex-1">
           <Line :data="lineChartData" :options="lineChartOptions" />
         </div>
-        <p v-else class="text-xs text-gray-400">بيانات الأداء غير متاحة لهذه الفترة</p>
+        <p v-else role="status" class="text-xs text-gray-400">{{ weeklyMessage }}</p>
       </div>
 
       <!-- Right Column -->
@@ -108,7 +108,7 @@
         </button>
       </div>
       <Line v-if="teamPerformance.labels.length" :data="areaChartData" :options="areaChartOptions" class="max-h-44" />
-        <p v-else class="text-xs text-gray-400">بيانات الأداء غير متاحة لهذه الفترة</p>
+        <p v-else role="status" class="text-xs text-gray-400">{{ teamMessage }}</p>
     </div>
 
     <!-- Bottom Row: Activity Log (RIGHT in RTL) + Upcoming Visits (LEFT in RTL) -->
@@ -165,7 +165,7 @@
             </div>
           </div>
 
-          <button v-if="upcomingVisits.length < visitTotal" :disabled="loadingVisits" @click="loadAllVisits" class="text-xs bg-gray-100 px-4 py-2 rounded-md cursor-pointer font-medium">
+          <button v-if="visitsHaveMore && (visitTotal == null || upcomingVisits.length < visitTotal)" :disabled="loadingVisits" @click="loadAllVisits" class="text-xs bg-gray-100 px-4 py-2 rounded-md cursor-pointer font-medium">
             {{ loadingVisits ? 'جارٍ التحميل...' : 'عرض الكل' }}
           </button>
         </div>
@@ -247,6 +247,8 @@
 
   const stats = ref([])
   const weeklyPerformance = ref({ labels: [], calls: [], newCustomers: [] })
+  const weeklyMessage = ref('جارٍ التحميل...')
+  const teamMessage = ref('جارٍ التحميل...')
   const donutLegend = ref([])
   const sourceMessage = ref('')
   const teamPerformance = ref({ labels: [], calls: [], transfers: [] })
@@ -258,6 +260,8 @@
     let active = true
     onCleanup(() => { active = false })
     weeklyPerformance.value = { labels: [], calls: [], newCustomers: [] }
+    weeklyMessage.value = 'جارٍ التحميل...'
+    teamMessage.value = 'جارٍ التحميل...'
     donutLegend.value = []
     sourceMessage.value = 'لا توجد بيانات'
     teamPerformance.value = { labels: [], calls: [], transfers: [] }
@@ -280,6 +284,9 @@
           calls: rows.map(row => row.calls),
           newCustomers: rows.map(row => row.leads)
         }
+        weeklyMessage.value = 'بيانات الأداء غير متاحة لهذه الفترة'
+      }).catch(() => {
+        if (active) weeklyMessage.value = 'تعذّر تحميل أداء المبيعات'
       }),
       monthly.then(({ sources }) => {
         if (!active) return
@@ -291,17 +298,21 @@
         if (active) sourceMessage.value = 'تعذّر تحميل مصادر العملاء'
       }),
       reportsService.getEmployeePerformance(week).then(rows => {
+        if (active) teamMessage.value = 'بيانات الأداء غير متاحة لهذه الفترة'
         if (active) teamPerformance.value = {
           labels: rows.map(row => row.name),
           calls: rows.map(row => row.calls),
           transfers: rows.map(row => row.conversions)
         }
+      }).catch(() => {
+        if (active) teamMessage.value = 'تعذّر تحميل أداء فريق المبيعات'
       })
     ])
   }, { immediate: true })
   const activities = ref([])
   const upcomingVisits = ref([])
-  const visitTotal = ref(0)
+  const visitTotal = ref(null)
+  const visitsHaveMore = ref(false)
   const visitHours = ref(48)
   const loadingVisits = ref(false)
   const visitError = ref('')
@@ -313,7 +324,7 @@
     visitError.value = ''
     try {
       const seen = new Set(upcomingVisits.value.map(visit => visit.id))
-      while (seen.size < visitTotal.value) {
+      while (visitTotal.value == null ? visitsHaveMore.value : seen.size < visitTotal.value) {
         const previousCount = seen.size
         const page = await dashboardService.getUpcomingVisits({ page: nextVisitPage, hours: visitHours.value })
         visitTotal.value = page.total ?? visitTotal.value
@@ -322,7 +333,7 @@
           seen.add(visit.id)
         }
         if (page.items.length < 10 || seen.size === previousCount) {
-          visitTotal.value = seen.size
+          visitsHaveMore.value = false
           break
         }
         nextVisitPage++
@@ -489,11 +500,13 @@
       try {
         const first = await dashboardService.getUpcomingVisits({ page: 1, limit: 10, hours: visitHours.value })
         upcomingVisits.value = first.items.slice(0, 10)
-        visitTotal.value = first.total ?? overview.visitTotal ?? first.items.length
+        visitTotal.value = first.total ?? overview.visitTotal ?? null
+        visitsHaveMore.value = first.items.length >= 10
         nextVisitPage = 2
       } catch {
         upcomingVisits.value = overview.upcomingVisits.slice(0, 10)
-        visitTotal.value = overview.visitTotal ?? overview.upcomingVisits.length
+        visitTotal.value = overview.visitTotal ?? null
+        visitsHaveMore.value = upcomingVisits.value.length >= 10
         nextVisitPage = upcomingVisits.value.length === 10 ? 2 : 1
         visitError.value = 'تعذّر تحديث الزيارات. المعروض من ملخص لوحة التحكم.'
       }

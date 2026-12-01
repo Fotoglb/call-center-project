@@ -43,7 +43,7 @@
         <div class="w-8 h-8 rounded-lg flex items-center justify-center mb-2" :class="stat.iconBg">
           <component :is="stat.icon" :size="15" :class="stat.iconColor" />
         </div>
-        <p class="text-lg font-bold text-gray-900">{{ stat.value }}</p>
+        <p class="text-lg font-bold text-gray-900">{{ stat.value ?? '—' }}</p>
         <p class="text-xs text-gray-400 mt-0.5 whitespace-nowrap truncate" :title="stat.label">{{ stat.label }}</p>
       </button>
     </div>
@@ -231,7 +231,7 @@
       <div class="flex items-center justify-between flex-wrap gap-2 px-4 py-3 border-t border-gray-200">
         <p class="text-xs text-gray-400">
           عرض {{ filteredCalls.length === 0 ? 0 : startIndex + 1 }}-{{ endIndex }} من أصل
-          {{ totalCalls }} مكالمة
+          {{ totalCalls ?? '—' }} مكالمة
         </p>
         <div class="flex items-center gap-1">
           <button
@@ -283,7 +283,7 @@
           <button type="button" class="text-gray-400 hover:text-gray-700" @click="closeExportDialog">×</button>
         </div>
         <div class="space-y-3 text-sm text-gray-700">
-          <label class="flex cursor-pointer items-center gap-2"><input v-model="exportScope" type="radio" value="all" /> تصدير جميع الصفحات ({{ totalPages }})</label>
+          <label class="flex cursor-pointer items-center gap-2"><input v-model="exportScope" type="radio" value="all" :disabled="serverTotal == null" /> تصدير جميع الصفحات ({{ serverTotal == null ? '—' : totalPages }})</label>
           <label class="flex cursor-pointer items-center gap-2"><input v-model="exportScope" type="radio" value="current" /> تصدير الصفحة الحالية ({{ currentPage }})</label>
           <label class="flex cursor-pointer items-center gap-2"><input v-model="exportScope" type="radio" value="range" /> تصدير نطاق صفحات</label>
           <div v-if="exportScope === 'range'" class="grid grid-cols-2 gap-2">
@@ -329,6 +329,7 @@
   import { downloadBlob } from '@/utils/downloadFile'
   import { useNotification } from '@/composables/useNotification'
   import { exportCallsExcel, exportCallsPdf } from '@/utils/exportCalls'
+  import { mapCallTableRow } from '@/utils/callTable'
 
   const notification = useNotification()
   const isExporting = ref(false)
@@ -346,11 +347,11 @@
   function openExportDialog(format) {
     if (isExporting.value || isLoading.value || loadError.value || !allCalls.value.length) return
     exportFormat.value = format
-    if (hasCallExportFilters()) {
+    if (hasCallExportFilters() && serverTotal.value != null) {
       exportTable(format, 1, totalPages.value)
       return
     }
-    exportScope.value = 'all'
+    exportScope.value = serverTotal.value == null ? 'current' : 'all'
     exportFromPage.value = currentPage.value
     exportToPage.value = currentPage.value
     exportRangeError.value = ''
@@ -362,6 +363,10 @@
   }
 
   function confirmExport() {
+    if (serverTotal.value == null && exportScope.value !== 'current') {
+      exportRangeError.value = 'الإجمالي غير متاح من الخادم؛ يمكنك تصدير الصفحة الحالية فقط'
+      return
+    }
     const maxPage = totalPages.value
     let from = 1
     let to = maxPage
@@ -402,7 +407,7 @@
           seenIds.add(id)
           return true
         })
-        exportItems.push(...freshItems)
+        exportItems.push(...freshItems.map(mapCallTableRow))
         total = response.total
         if (!response.items.length || response.items.length < (isCurrentPage ? pageSize.value : pageSize.value) || !freshItems.length || page >= toPage) break
         page += 1
@@ -459,7 +464,7 @@
   const loadError = ref(null)
   const allCalls = ref([])
   const serverTotal = ref(null)
-  const totalCalls = computed(() => serverTotal.value === null ? matchingCalls.value.length : serverTotal.value)
+  const totalCalls = computed(() => serverTotal.value)
   const agentsList = ref([])
   const rawStats = ref([])
   function formatDuration(seconds) {
@@ -483,12 +488,12 @@
 
   const stats = computed(() =>
     (rawStats.value.length ? rawStats.value : [
-      { key: '', label: 'إجمالي المكالمات', value: 0 },
-      { key: 'interested', label: 'مهتم', value: 0 },
-      { key: 'not_interested', label: 'غير مهتم', value: 0 },
-      { key: 'no_answer', label: 'لا يرد', value: 0 },
-      { key: 'reschedule', label: 'إعادة الجدولة', value: 0 },
-      { key: 'visit', label: 'زيارة مجدولة', value: 0 }
+      { key: '', label: 'إجمالي المكالمات', value: null },
+      { key: 'interested', label: 'مهتم', value: null },
+      { key: 'not_interested', label: 'غير مهتم', value: null },
+      { key: 'no_answer', label: 'لا يرد', value: null },
+      { key: 'reschedule', label: 'إعادة الجدولة', value: null },
+      { key: 'visit', label: 'زيارة مجدولة', value: null }
     ]).map(s => ({
       ...s,
       ...(statIconConfig[s.key] ?? { icon: PhoneCall, iconBg: 'bg-gray-100', iconColor: 'text-gray-500' })
@@ -510,7 +515,9 @@
   }))
   const filteredCalls = computed(() => matchingCalls.value)
 
-  const totalPages = computed(() => Math.max(1, Math.ceil(totalCalls.value / pageSize.value)))
+  const totalPages = computed(() => totalCalls.value == null
+    ? currentPage.value + (allCalls.value.length === pageSize.value ? 1 : 0)
+    : Math.max(1, Math.ceil(totalCalls.value / pageSize.value)))
   const startIndex = computed(() => (currentPage.value - 1) * pageSize.value)
   const endIndex = computed(() => allCalls.value.length ? startIndex.value + allCalls.value.length : 0)
   const visiblePages = computed(() => {
@@ -548,17 +555,11 @@
       if (version !== loadVersion) return
       const items = response.items
       const lastPage = Math.max(1, Math.ceil(response.total / pageSize.value))
-      if (currentPage.value > lastPage) {
+      if (response.total != null && currentPage.value > lastPage) {
         currentPage.value = lastPage
         return
       }
-      allCalls.value = items.map(call => ({ ...call,
-        type: call.projectType || '—',
-        status: call.lastResult || call.status,
-        date: call.nextCallAt && Number.isFinite(Date.parse(call.nextCallAt))
-          ? new Date(call.nextCallAt).toLocaleString('ar', { calendar: 'gregory', dateStyle: 'short', timeStyle: 'short' }) : '—',
-        note: call.notes ?? call.note,
-      }))
+      allCalls.value = items.map(mapCallTableRow)
       serverTotal.value = response.total
     } catch (err) {
       if (version !== loadVersion || controller.signal.aborted || err.code === 'ERR_CANCELED') return
@@ -591,14 +592,16 @@
     loadCalls()
     Promise.allSettled([
       dashboardService.getOverview().then(result => {
-        const byOutcome = result.today?.byOutcome ?? {}
+        const byOutcome = result.today?.byOutcome
+        // An omitted bucket in a supplied histogram is zero; a missing histogram is unknown.
+        const outcomeCount = key => byOutcome ? (Object.hasOwn(byOutcome, key) ? byOutcome[key] : 0) : null
         rawStats.value = [
-          { key: '', label: 'إجمالي المكالمات', value: result.today?.totalCalls ?? 0 },
-          { key: 'interested', label: 'مهتم', value: byOutcome.interested ?? 0 },
-          { key: 'not_interested', label: 'غير مهتم', value: byOutcome.not_interested ?? 0 },
-          { key: 'no_answer', label: 'لا يرد', value: byOutcome.no_answer ?? 0 },
-          { key: 'reschedule', label: 'إعادة الجدولة', value: result.rescheduleDueToday ?? byOutcome.reschedule ?? 0 },
-          { key: 'visit', label: 'زيارة مجدولة', value: result.today?.visits ?? 0 },
+          { key: '', label: 'إجمالي المكالمات', value: result.today?.totalCalls },
+          { key: 'interested', label: 'مهتم', value: outcomeCount('interested') },
+          { key: 'not_interested', label: 'غير مهتم', value: outcomeCount('not_interested') },
+          { key: 'no_answer', label: 'لا يرد', value: outcomeCount('no_answer') },
+          { key: 'reschedule', label: 'إعادة الجدولة', value: result.rescheduleDueToday },
+          { key: 'visit', label: 'زيارة مجدولة', value: result.today?.visits },
         ]
       }).catch(error => { loadError.value ??= error }),
       lookupsService.get().then(result => {
