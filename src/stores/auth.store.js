@@ -37,6 +37,12 @@ export const useAuthStore = defineStore('auth', () => {
     clearStoredSession()
   }
 
+  function markPasswordChanged() {
+    if (!user.value) return
+    user.value = { ...user.value, mustChangePassword: false }
+    saveSession({ token: token.value, user: user.value, screens: screens.value, access: access.value }, true)
+  }
+
   async function login(credentials, remember = false) {
     const data = await authService.login(credentials)
     setSession(data, remember)
@@ -121,6 +127,7 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     fetchMe,
     clearSession,
+    markPasswordChanged,
     init
   }
 })

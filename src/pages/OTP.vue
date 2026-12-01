@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-md border border-gray-200 p-6 sm:p-8">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-md border border-gray-200 p-6 sm:p-8">
 
       <!-- Header -->
       <div class="mb-8 text-center">

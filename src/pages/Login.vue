@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-md border border-gray-200 p-8">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-md border border-gray-200 p-8">
 
       <!-- Header -->
       <div class="mb-8">
@@ -127,6 +127,14 @@ async function handleLogin() {
   try {
     await authStore.login({ email, password: form.value.password }, rememberMe.value)
     form.value.password = ''
+    if (authStore.user?.mustChangePassword === true) {
+      const redirect = route.query.redirect
+      await router.replace({
+        name: 'ChangePassword',
+        query: typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') ? { redirect } : {}
+      })
+      return
+    }
     notification.success('تم تسجيل الدخول بنجاح')
     if (authStore.profileError) {
       notification.warning('تم تسجيل الدخول، لكن تعذّر تحديث بيانات المستخدم: ' + authStore.profileError)

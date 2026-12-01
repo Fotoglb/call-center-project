@@ -1,11 +1,11 @@
 <template>
   <div class="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-md border border-gray-200 p-8">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-md border border-gray-200 p-8">
 
       <!-- Header -->
       <div class="mb-8">
-        <p class="text-xs text-gray-400 mb-1">استعادة الحساب</p>
-        <h1 class="text-2xl font-bold text-gray-900 mb-2">إعادة تعيين كلمة المرور</h1>
+        <p class="text-xs text-gray-400 mb-1">{{ auth.isAuthenticated ? 'إكمال تسجيل الدخول' : 'استعادة الحساب' }}</p>
+        <h1 class="text-2xl font-bold text-gray-900 mb-2">{{ auth.isAuthenticated ? 'تغيير كلمة المرور' : 'إعادة تعيين كلمة المرور' }}</h1>
         <p class="text-sm text-gray-400 leading-relaxed">
           أدخل كلمة المرور الجديدة وأعد كتابتها للتأكيد.
         </p>
@@ -14,6 +14,12 @@
       <!-- Form -->
       <form class="space-y-5" :aria-busy="isSubmitting" @submit.prevent="handleSubmit">
         <p v-if="error" role="alert" class="rounded-lg bg-red-light p-3 text-sm text-red-dark">{{ error }}</p>
+        <p v-if="auth.user?.mustChangePassword" class="text-sm text-gray-600">يجب تغيير كلمة المرور للمتابعة.</p>
+        <div v-if="auth.isAuthenticated" class="space-y-1.5">
+          <Label for="currentPassword">كلمة المرور الحالية *</Label>
+          <Input id="currentPassword" v-model="form.currentPassword" type="password" inputmode="text"
+            autocomplete="current-password" required :disabled="isSubmitting" />
+        </div>
 
         <!-- Password -->
         <div class="space-y-1.5">
@@ -81,13 +87,13 @@
         </Button>
 
         <!-- Resend -->
-        <p class="text-center text-sm text-gray-400">
+        <p v-if="!auth.isAuthenticated" class="text-center text-sm text-gray-400">
           <RouterLink :to="{ name: 'ForgotPassword' }" class="hover:text-gray-700 hover:underline">طلب رمز تحقق جديد</RouterLink>
         </p>
       </form>
 
       <!-- Login Link -->
-      <p class="text-center text-sm text-gray-500 mt-6">
+      <p v-if="!auth.isAuthenticated" class="text-center text-sm text-gray-500 mt-6">
         هل لديك حساب؟
         <button
           type="button"
@@ -104,15 +110,18 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Lock, Eye, EyeOff } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import Label from '@/components/ui/Label.vue'
 import { authService } from '@/services/auth.service'
+import { useAuthStore } from '@/stores/auth.store'
 import { useNotification } from '@/composables/useNotification'
 
 const router = useRouter()
+const route = useRoute()
+const auth = useAuthStore()
 const notification = useNotification()
 
 const showPassword = ref(false)
@@ -121,6 +130,7 @@ const isSubmitting = ref(false)
 const error = ref('')
 
 const form = ref({
+  currentPassword: '',
   password: '',
   confirmPassword: '',
 })
@@ -136,16 +146,30 @@ async function handleSubmit() {
     error.value = 'كلمتا المرور غير متطابقتين'
     return
   }
+  if (auth.isAuthenticated && !form.value.currentPassword) {
+    error.value = 'يرجى إدخال كلمة المرور الحالية'
+    return
+  }
   isSubmitting.value = true
   try {
-    await authService.resetPassword({
+    if (auth.isAuthenticated) {
+      await authService.changePassword({ ...form.value })
+      auth.markPasswordChanged()
+    } else await authService.resetPassword({
       password: form.value.password,
       confirmPassword: form.value.confirmPassword
     })
     notification.success('تم تغيير كلمة المرور بنجاح')
     form.value.password = ''
+    form.value.currentPassword = ''
     form.value.confirmPassword = ''
-    await router.replace({ name: 'Login' })
+    if (auth.isAuthenticated) {
+      const redirect = route.query.redirect
+      await router.replace(typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+        ? redirect : { name: 'Home' })
+    } else {
+      await router.replace({ name: 'Login' })
+    }
   } catch (err) {
     error.value = err?.status === 401
       ? 'تصريح إعادة التعيين مفقود أو غير صالح. يلزم التحقق من الرمز وإعدادات المصادقة.'

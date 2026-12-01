@@ -117,7 +117,7 @@ router.beforeEach(to => {
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const authStore = useAuthStore()
   if (authStore.isAuthenticated && authStore.user?.mustChangePassword === true) {
-    return to.name === 'Settings' || { name: 'Settings', replace: true }
+    return to.name === 'ChangePassword' || { name: 'ChangePassword', replace: true }
   }
   if (!requiresAuth) return true
   if (!authStore.isAuthenticated) {
