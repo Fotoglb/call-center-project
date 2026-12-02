@@ -581,15 +581,6 @@ function sections(r, specs) {
     }
   }
   out.push({ type: 'table', title: 'تقرير الأداء الوظيفي' })
-  if (
-    out[0]?.type === 'summary' &&
-    r.cards.length <= 6 &&
-    out[1]?.type === 'chart' &&
-    !circular(out[1].spec)
-  ) {
-    out[0].preview = out[1].spec
-    out[0].previewPart = out[1]
-  }
   return out
 }
 const fontFamily = 'Tajawal, Arial, sans-serif'
@@ -869,14 +860,6 @@ async function nativePdf(pdf, r, parts) {
         pdf.roundedRect(x + w - 2, cy + 3, 1.2, h - 6, 0.6, 0.6, 'F')
         nativeText(pdf, metricLabel(c), x + w / 2, cy + 19, 17, [37, 99, 235], 'center')
       }
-      if (part.preview) {
-        const cy = y + Math.ceil(r.cards.length / 3) * (h + gap)
-        if (cy + 32 < bottom) {
-          part.previewPart.tableOnly = true
-          nativeText(pdf, part.preview.title, 285, cy + 5, 12)
-          addImageFit(pdf, await renderChart(part.preview), 12, cy + 9, 273, bottom - cy - 9)
-        }
-      }
     } else if (part.type === 'chart') {
       const img = part.tableOnly ? null : await renderChart(part.spec)
       const data = chartTable(part.spec),
@@ -1102,24 +1085,6 @@ async function fallbackPdf(pdf, r, parts) {
             grid.append(card)
           }
         }
-        if (part.preview) {
-          const img = await renderChart(part.preview)
-          const preview = element('img', null, 'display:block;width:100%;height:auto')
-          preview.src = img.url
-          await preview.decode()
-          const block = element('div')
-          block.append(
-            element('h2', part.preview.title, 'font-size:23px;margin:12px 0 4px'),
-            preview
-          )
-          host.append(block)
-          if (host.scrollHeight > limit) {
-            block.remove()
-            await capture()
-            reset(part.preview.title)
-            host.append(block)
-          }
-        }
         await capture()
       } else if (part.type === 'chart') {
         const img = part.tableOnly ? null : await renderChart(part.spec),
@@ -1222,11 +1187,7 @@ export async function exportReportsPdf(report) {
     parts = sections(r, specs)
   await document.fonts?.ready
   const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true })
-  const native = await loadPdfFont(pdf, r)
-  if (!native && r.requireNativePdf)
-    throw new Error('Arabic TTF font is required for searchable PDF. Set report.pdfFontUrl.')
-  if (native) await nativePdf(pdf, r, parts)
-  else await fallbackPdf(pdf, r, parts)
+  await fallbackPdf(pdf, r, parts)
   const pages = pdf.getNumberOfPages()
   for (let i = 1; i <= pages; i++) {
     pdf.setPage(i)
