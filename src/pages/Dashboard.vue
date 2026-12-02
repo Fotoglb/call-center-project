@@ -116,7 +116,7 @@
     <!-- Bottom Row: Activity Log (RIGHT in RTL) + Upcoming Visits (LEFT in RTL) -->
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <!-- Activity Log — col-span-1 → RIGHT in RTL -->
-      <div class="bg-gray-50 rounded-xl p-5 lg:col-span-2">
+      <div class="activity-panel rounded-2xl bg-white p-4 sm:p-5 lg:col-span-2">
         <div class="flex items-center justify-between mb-4">
           <div>
             <h3 class="text-sm font-semibold text-gray-900">سجل النشاطات الأخيرة</h3>
@@ -128,25 +128,18 @@
             مباشر
           </span>
         </div>
-        <ul v-if="activities.length" class="activity-list space-y-4" tabindex="0" aria-label="سجل النشاطات الأخيرة">
-          <li v-for="activity in activities" :key="activity.id" class="flex items-center gap-3">
-            <div
-              class="w-11 h-11 rounded-md bg-indigo-50 flex items-center justify-center text-xs font-bold text-indigo-600 shrink-0"
-            >
-              {{ initials(activity.user) }}
+        <ul v-if="activities.length" class="activity-list" tabindex="0" aria-label="سجل النشاطات الأخيرة">
+          <li v-for="activity in activities" :key="activity.id" class="activity-row">
+            <div class="activity-icon" :class="activityStyle(activity.action).background">
+              <component :is="activityStyle(activity.action).icon" :size="18" :class="activityStyle(activity.action).color" aria-hidden="true" />
             </div>
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-700 leading-relaxed">
-                <span class="font-semibold">{{ activity.user }}</span>
-                {{ activity.action }}
-                <span v-if="activity.target" class="font-semibold text-gray-900">
-                  [ {{ activity.target }} ]</span
-                >
-              </p>
-            </div>
-            <div class="flex items-center gap-1 text-gray-400 shrink-0">
-              <Clock :size="11" />
-              <span class="text-xs tabular-nums">{{ activity.time }}</span>
+            <p class="activity-description">
+              <span class="font-semibold text-gray-700">{{ activity.user }}</span>
+              <span class="activity-description-text">{{ activity.description }}</span>
+            </p>
+            <div class="activity-time">
+              <span>{{ activity.time }}</span>
+              <Clock :size="15" aria-hidden="true" />
             </div>
           </li>
         </ul>
@@ -215,7 +208,7 @@
   const permissions = useAuthStore()
   import { ref, computed, onMounted, watch } from 'vue'
   import { useRouter } from 'vue-router'
-  import { Clock, UserPlus, Phone, Star, CalendarDays, ChartNoAxesCombined, Award } from '@lucide/vue'
+  import { Clock, UserPlus, Phone, Star, CalendarDays, ChartNoAxesCombined, Award, UserRoundPlus, PhoneCall, MapPin, CalendarClock, CircleCheck, ShieldAlert, Pencil } from '@lucide/vue'
   import { Line, Doughnut } from 'vue-chartjs'
   import {
     Chart as ChartJS,
@@ -346,13 +339,36 @@
     }
   }
   function mapActivity(item) {
+    const createdAt = Date.parse(item.createdAt)
+    const elapsedMinutes = Number.isFinite(createdAt) ? Math.max(0, Math.floor((Date.now() - createdAt) / 60000)) : null
+    const time = elapsedMinutes == null ? '—'
+      : elapsedMinutes < 60 ? `${elapsedMinutes} د`
+        : elapsedMinutes < 1440 ? `${Math.floor(elapsedMinutes / 60)} س`
+          : `${Math.floor(elapsedMinutes / 1440)} ي`
+    const description = item.description ?? ''
+    const separator = description.indexOf(':')
     return {
       id: item.id,
       user: item.userId?.name ?? '—',
-      action: item.description ?? item.action ?? '',
-      target: '',
-      time: Number.isFinite(Date.parse(item.createdAt)) ? new Date(item.createdAt).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' }) : '—'
+      action: item.action,
+      description: separator >= 0
+        ? `${description.slice(0, separator).trim()} [${description.slice(separator + 1).trim()}]`
+        : description,
+      time
     }
+  }
+
+  function activityStyle(action) {
+    const event = String(action ?? '').toLowerCase()
+    if (event.includes('unreachable')) return { icon: ShieldAlert, background: 'bg-red-50', color: 'text-red-500' }
+    if (event.includes('visit') && /(complete|done|finish)/.test(event)) return { icon: CircleCheck, background: 'bg-emerald-50', color: 'text-emerald-500' }
+    if (event.includes('visit') && /(schedule|reschedule|creat|add|book)/.test(event)) return { icon: CalendarClock, background: 'bg-amber-50', color: 'text-amber-500' }
+    if (event.includes('visit')) return { icon: MapPin, background: 'bg-violet-50', color: 'text-violet-600' }
+    if (event.includes('call') && /(complete|success|answer)/.test(event)) return { icon: CircleCheck, background: 'bg-emerald-50', color: 'text-emerald-500' }
+    if (event.includes('call')) return { icon: PhoneCall, background: 'bg-emerald-50', color: 'text-emerald-500' }
+    if (event.includes('lead') && /(creat|add)/.test(event)) return { icon: UserRoundPlus, background: 'bg-blue-50', color: 'text-blue-600' }
+    if (event.includes('lead')) return { icon: Pencil, background: 'bg-indigo-50', color: 'text-indigo-600' }
+    return { icon: Pencil, background: 'bg-indigo-50', color: 'text-indigo-600' }
   }
 
   const lineChartData = computed(() => ({
@@ -567,10 +583,34 @@
   .dashboard-stat { padding: 14px 16px 12px; }
 }
 .activity-list {
-  max-height: 360px;
+  max-height: 420px;
   overflow-y: auto;
-  padding-inline-end: 6px;
+  padding-inline: 4px 8px;
   scrollbar-width: thin;
   overscroll-behavior: contain;
+}
+.activity-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+}
+.activity-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.activity-description { min-width: 0; color: #999; font-size: 13px; line-height: 1.6; }
+.activity-description-text { margin-inline-start: 0.4em; }
+.activity-time { display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: #999; white-space: nowrap; font-size: 12px; }
+@media (max-width: 639px) {
+  .activity-row { grid-template-columns: 34px minmax(0, 1fr) 50px; gap: 6px; min-height: 50px; }
+  .activity-icon { width: 34px; height: 34px; border-radius: 9px; }
+  .activity-description { font-size: 11px; }
+  .activity-time { gap: 4px; font-size: 11px; }
 }
 </style>
