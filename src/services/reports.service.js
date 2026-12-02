@@ -25,7 +25,7 @@ export const reportsService = {
       { label: 'معدل التحويل', value: data.conversionRate ?? null, unit: '%' },
       { label: 'إجمالي المكالمات', value: data.totalCalls ?? null },
       { label: 'الزيارة الميدانية', value: data.visits ?? null },
-      { label: 'متوسط وقت التحويل', value: null },
+      { label: 'متوسط وقت التحويل', value: data.avgConversionDays ?? null },
     ]
   },
 

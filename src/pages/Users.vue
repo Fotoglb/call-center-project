@@ -45,7 +45,7 @@
         </table>
       </div>
       <div class="p-4 border-t border-gray-100 flex items-center justify-between text-xs">
-        <span>الصفحة {{ page }} · {{ employees.length }} مستخدم</span>
+        <span>الصفحة {{ page }}</span>
         <div class="flex gap-3">
           <button :disabled="loading || page <= 1" class="border rounded-lg px-4 py-2 disabled:opacity-40" @click="changePage(-1)">السابق</button>
           <button :disabled="loading || employees.length < limit" class="border rounded-lg px-4 py-2 disabled:opacity-40" @click="changePage(1)">التالي</button>

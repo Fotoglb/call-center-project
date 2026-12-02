@@ -160,9 +160,28 @@
       loadingNotifications.value = false
     }
   }
-  async function toggleNotifications() { notificationsOpen.value = !notificationsOpen.value; if (notificationsOpen.value) await loadNotifications() }
-  async function markRead(item) { if (item.isRead) return; try { await notificationsService.markRead(item.id); item.isRead = true; unreadCount.value = Math.max(0, unreadCount.value - 1) } catch { /* keep unread */ } }
-  async function markAllRead() { if (markingAll.value || !unreadCount.value) return; markingAll.value = true; try { await notificationsService.markAllRead(); notifications.value.forEach(item => { item.isRead = true }); unreadCount.value = 0 } finally { markingAll.value = false } }
+  async function toggleNotifications() { notificationsOpen.value = !notificationsOpen.value }
+  async function markRead(item) {
+    if (item.isRead || loadingNotifications.value) return
+    try {
+      await notificationsService.markRead(item.id)
+      await loadNotifications()
+    } catch (error) {
+      notificationError.value = error.message || 'تعذّر تحديث الإشعار'
+    }
+  }
+  async function markAllRead() {
+    if (markingAll.value || loadingNotifications.value || !unreadCount.value) return
+    markingAll.value = true
+    try {
+      await notificationsService.markAllRead()
+      await loadNotifications()
+    } catch (error) {
+      notificationError.value = error.message || 'تعذّر تحديث الإشعارات'
+    } finally {
+      markingAll.value = false
+    }
+  }
   function formatNotificationDate(value) { return Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString('ar', { calendar: 'gregory', dateStyle: 'short', timeStyle: 'short' }) : '—' }
 
   async function handleLogout() {
@@ -221,6 +240,10 @@
   onMounted(() => {
     document.addEventListener('click', handleClickOutside)
   })
+
+  watch(() => router.currentRoute.value.name, routeName => {
+    if (routeName === 'Dashboard') loadNotifications()
+  }, { immediate: true })
 
   onUnmounted(() => {
     document.removeEventListener('click', handleClickOutside)

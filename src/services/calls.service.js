@@ -78,13 +78,12 @@ export const callsService = {
       state: queueItem.state,
     }, true)
   },
-  mapCustomer(customer, position = 0) {
+  mapCustomer(customer) {
     const id = customer?.id ?? customer?._id
     return mapCall({
       ...customer,
       id,
       leadId: id,
-      position,
     }, true)
   },
   async getQueue({ signal, q = '', status = 'all', page = 1, limit = 10 } = {}) {
@@ -146,13 +145,11 @@ export const callsService = {
     const response = await api.get(ENDPOINTS.calls.history, { params: { leadId: leadId.trim(), page, limit } })
     const items = readItems(response).map(item => {
       const call = mapCall(item)
-      const seconds = Number(item.durationSec)
       return {
         ...call,
         type: item.direction === 'outbound' ? 'مكالمة صادر' : item.direction === 'inbound' ? 'مكالمة وارد' : 'مكالمة',
         result: call.status,
-        duration: item.durationSec != null && Number.isFinite(seconds) && seconds >= 0
-          ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '—',
+        duration: item.durationSec ?? null,
       }
     })
     const rawTotal = response?.meta?.total

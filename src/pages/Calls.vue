@@ -83,7 +83,7 @@
           </div>
           <template v-else>
           <button
-            v-for="(call, idx) in filteredCalls"
+            v-for="call in filteredCalls"
             :key="call.id"
             class="queue-entry relative w-full flex items-start gap-3 px-3 py-4 transition-colors text-start cursor-pointer rounded-md border-r-4"
             :class="selectedCallId === call.id ? 'bg-blue-light border-blue-dark' : 'border-transparent hover:bg-white'"
@@ -93,7 +93,7 @@
             <div
               class="text-sm shrink-0 text-gray-400"
             >
-              {{ call.position ?? idx + 1 }}
+              {{ call.position ?? '—' }}
             </div>
 
             <!-- Info -->
@@ -121,7 +121,7 @@
                   dir="rtl"
                 >
                   <Clock :size="18" />
-                  {{ formatCallDuration(call.lastCallDurationSec) }}
+                  {{ call.lastCallDurationSec }} ث
                 </span>
               </div>
             </div>
@@ -281,7 +281,7 @@
                             }}</span>
                             <div class="flex items-center gap-1 text-gray-400">
                               <Clock :size="11" />
-                              <span class="text-xs tabular-nums">{{ entry.duration }}</span>
+                              <span class="text-xs tabular-nums">{{ entry.duration == null ? '—' : `${entry.duration} ث` }}</span>
                             </div>
                           </div>
                           <p class="text-xs text-gray-500 leading-relaxed">{{ entry.note }}</p>
@@ -690,12 +690,6 @@
     const calendarDate = new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate(), 12)
     return new Intl.DateTimeFormat('ar', { calendar: 'gregory', dateStyle: 'full' }).format(calendarDate)
   })
-  function formatCallDuration(seconds) {
-    if (seconds == null || !Number.isInteger(Number(seconds)) || Number(seconds) < 0) return '—'
-    const minutes = Math.floor(Number(seconds) / 60)
-    const remaining = Number(seconds) % 60
-    return minutes ? `${minutes} د${remaining ? ` ${remaining} ث` : ''}` : `${remaining} ث`
-  }
   const isRescheduleList = computed(() => activeFilter.value === 'reschedule')
   let loadVersion = 0
 
@@ -723,7 +717,7 @@
       if (query) {
         const customers = await customersService.search(query, { limit: 10 })
         queue = {
-          items: customers.map((customer, index) => callsService.mapCustomer(customer, index + 1)),
+          items: customers.map(customer => callsService.mapCustomer(customer)),
           date: null,
           meta: {},
           counts: {},
@@ -731,7 +725,7 @@
       } else if (activeFilter.value === 'all') {
         const customers = await customersService.getList({ page, limit: queueLimit })
         queue = {
-          items: customers.items.map((customer, index) => callsService.mapCustomer(customer, (page - 1) * queueLimit + index + 1)),
+          items: customers.items.map(customer => callsService.mapCustomer(customer)),
           date: null,
           meta: { total: customers.total },
           counts: {},
@@ -754,7 +748,7 @@
           : null
         queueHasMore.value = queue.items.length === queueLimit && (!append || callsList.value.length > previousLength)
       } else {
-        queueTotal.value = queue.items.length
+        queueTotal.value = null
       }
       queueDate.value = queue.date ?? ''
       if (!selectedCallId.value && callsList.value.length) {

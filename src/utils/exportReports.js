@@ -12,7 +12,6 @@ const text = v => (v == null ? '' : String(v))
 const display = v => (v == null || v === '' ? '—' : String(v))
 const number = v =>
   v == null || v === '' || typeof v === 'boolean' || !Number.isFinite(Number(v)) ? null : Number(v)
-const percent = v => (number(v) == null ? null : number(v) / 100)
 const list = v => (Array.isArray(v) ? v : [])
 const hex = (v, fallback = '#64748b') =>
   typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback
@@ -46,10 +45,10 @@ const EMP = [
   h('نقاط الأداء', 'score', 'decimal'),
   h('الأداء', 'performance')
 ]
-const formats = { num: '#,##0', decimal: '#,##0.0#', pct: '0.0%', date: 'yyyy-mm-dd' }
+const formats = { num: 'General', decimal: 'General', pct: '0.###############"%"', date: 'yyyy-mm-dd' }
 const convert = (v, k) =>
   k === 'pct'
-    ? percent(v)
+    ? number(v)
     : k === 'date'
       ? date(v)
       : ['num', 'decimal'].includes(k)
@@ -482,8 +481,8 @@ export async function exportReportsExcel(report) {
       return
     }
     if (unit === '%') {
-      cell.value = value / 100
-      cell.numFmt = Number.isInteger(value) ? '0%' : '0.##########%'
+      cell.value = value
+      cell.numFmt = Number.isInteger(value) ? '0"%"' : '0.##########"%"'
       return
     }
     if (/["\\\r\n]/.test(unit)) {
@@ -555,31 +554,14 @@ export async function exportReportsExcel(report) {
       s.getColumn(start + i + 1).width = 21
     })
     spec.labels.forEach((label, i) => {
-      const row = i + 2,
-        source = s.getCell(row, 1).value
+      const row = i + 2
       const labelCell = s.getCell(row, start)
-      labelCell.value =
-        source != null &&
-        (source instanceof Date
-          ? source.toISOString().slice(0, 10) === label
-          : text(source) === label)
-          ? {
-              formula: source instanceof Date ? `TEXT(A${row},"yyyy-mm-dd")` : `A${row}`,
-              result: label
-            }
-          : label
+      labelCell.value = label
       spec.datasets.forEach((d, j) => {
         const v = d.data[i],
-          c = s.getCell(row, start + j + 1),
-          col = d.sourceColumn
-        c.value =
-          col && v != null
-            ? {
-                formula: `IF(ISNUMBER(${colName(col)}${row}),${colName(col)}${row}${pctSeries(d) ? '*100' : ''},NA())`,
-                result: v
-              }
-            : v
-        c.numFmt = pctSeries(d) ? '0.0"%"' : '#,##0.##'
+          c = s.getCell(row, start + j + 1)
+        c.value = v
+        c.numFmt = pctSeries(d) ? '0.###############"%"' : 'General'
       })
     })
     for (let j = start; j <= start + spec.datasets.length; j++) {

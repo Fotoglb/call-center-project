@@ -254,7 +254,7 @@
                     </div>
                   </div>
                   <p v-if="entry.note || entry.duration !== null" class="mt-2 text-[14px] leading-6 text-[#999999]">
-                    <span v-if="entry.note">{{ entry.note }}</span><template v-if="entry.duration !== null">{{ entry.note ? '، ' : '' }}مدة المكالمة: <bdi>{{ entry.duration }}</bdi> دقيقة</template>
+                    <span v-if="entry.note">{{ entry.note }}</span><template v-if="entry.duration !== null">{{ entry.note ? '، ' : '' }}مدة المكالمة: <bdi>{{ entry.duration }}</bdi> ثانية</template>
                   </p>
                   <p v-if="entry.meta" class="mt-2 text-[12px] leading-5 text-[#999999]">الموظف: {{ entry.meta }}</p>
                 </div>
@@ -305,7 +305,7 @@
                   >
                 </div>
                 <p v-if="entry.meta" class="text-xs text-gray-400 mb-4">بواسطة {{ entry.meta }}</p>
-                <p v-if="entry.duration !== null" class="text-xs text-gray-500 mb-2">مدة المكالمة: <span dir="ltr">{{ entry.duration }}</span></p>
+                <p v-if="entry.duration !== null" class="text-xs text-gray-500 mb-2">مدة المكالمة: <span dir="ltr">{{ entry.duration }}</span> ثانية</p>
                 <p v-if="typeof entry.note === 'string' && entry.note" class="text-sm text-gray-400 leading-relaxed">{{ entry.note }}</p>
                 <a v-if="entry.fileUrl" :href="entry.fileUrl" target="_blank" rel="noopener noreferrer" class="inline-flex text-sm text-blue underline mt-2">فتح الوثيقة</a>
               </div>
@@ -375,8 +375,7 @@
   const isLoading = ref(true)
   const loadError = ref(null)
   const customer = ref(null)
-  const formattedBudget = computed(() => typeof customer.value?.budget === 'number'
-    ? `${new Intl.NumberFormat('en-US').format(customer.value.budget)} ريال` : '—')
+  const formattedBudget = computed(() => customer.value?.budget ?? '')
 
   const statCards = computed(() => {
     if (!customer.value) return []

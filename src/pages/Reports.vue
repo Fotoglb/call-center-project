@@ -353,7 +353,7 @@
                 </span>
               </span>
 
-              <span class="shrink-0 font-medium text-gray-500">{{ item.percent }}%</span>
+              <span v-if="item.percent != null" class="shrink-0 font-medium text-gray-500">{{ item.percent }}%</span>
             </li>
           </ul>
         </div>
@@ -407,7 +407,7 @@
 
         <div class="employee-ring chart-container relative mx-auto shrink-0" dir="ltr">
           <Doughnut
-            v-if="employeeMetricTotal > 0"
+            v-if="employeeDistribution.some(employee => employee.value > 0)"
             ref="employeeChartRef"
             :data="employeeDonutData"
             :options="donutOptions"
@@ -437,7 +437,7 @@
         <ul
           class="employee-donut-list space-y-4 text-xs text-gray-500"
           tabindex="0"
-          aria-label="نسب أداء الموظفين"
+          aria-label="أداء الموظفين"
         >
           <li
             v-for="employee in employeeDistribution"
@@ -452,7 +452,7 @@
               >{{ employee.name }}</span
             >
             <span class="tabular-nums" dir="ltr" :title="String(employee.value)"
-              >{{ employee.percent }}%</span
+              >{{ employee.value }}</span
             >
           </li>
         </ul>
@@ -612,10 +612,7 @@
           class="flex items-center justify-between gap-3 border-t border-gray-100 px-5 py-3 text-xs text-gray-500"
           dir="rtl"
         >
-          <span
-            >عرض {{ employeePageStart }}-{{ employeePageEnd }} من أصل
-            {{ employeeRows.length }} موظف</span
-          >
+          <span>الصفحة {{ employeePage }}</span>
           <div class="flex items-center gap-2" dir="ltr">
             <button
               type="button"
@@ -1278,30 +1275,14 @@
     const start = (employeePage.value - 1) * employeePageSize
     return employeeRows.value.slice(start, start + employeePageSize)
   })
-  const employeePageStart = computed(() =>
-    employeeRows.value.length ? (employeePage.value - 1) * employeePageSize + 1 : 0
-  )
-  const employeePageEnd = computed(() =>
-    Math.min(employeePage.value * employeePageSize, employeeRows.value.length)
-  )
   const employeeMetric = ref('calls')
-  const employeeMetricTotal = computed(() =>
-    currentEmployeeRows.value.some(employee => typeof employee[employeeMetric.value] !== 'number' || !Number.isFinite(employee[employeeMetric.value]) || employee[employeeMetric.value] < 0)
-      ? null : currentEmployeeRows.value.reduce(
-      (sum, employee) => sum + employee[employeeMetric.value],
-      0
-    )
-  )
   const employeeDistribution = computed(() =>
-    employeeMetricTotal.value === null ? [] : currentEmployeeRows.value.map((employee, index) => {
+    currentEmployeeRows.value.filter(employee => typeof employee[employeeMetric.value] === 'number' && Number.isFinite(employee[employeeMetric.value]) && employee[employeeMetric.value] >= 0).map((employee, index) => {
       const value = employee[employeeMetric.value]
       return {
         id: employee.id,
         name: employee.name,
         value,
-        percent: employeeMetricTotal.value
-          ? Math.round((value / employeeMetricTotal.value) * 1000) / 10
-          : 0,
         color: ['#2563eb', '#9333ea', '#10b981', '#f59e0b', '#ef4444'][index % 5]
       }
     })

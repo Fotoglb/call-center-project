@@ -31,7 +31,7 @@ function mapVisits(visits) {
     return {
       id: visit.id,
       client: visit.leadId?.fullName ?? visit.client?.name ?? visit.client ?? '—',
-      type: visit.visitType === 'field' ? 'زيارة ميدانية' : visit.visitType ?? visit.title ?? 'زيارة',
+      type: visit.visitType === 'field' ? 'زيارة ميدانية' : visit.visitType ?? visit.title ?? '—',
       time: validDate
         ? `${dayLabel} - ${scheduledAt.toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' })}`
         : '—',
@@ -59,7 +59,7 @@ export const dashboardService = {
       queue,
       rescheduleDueToday: data?.rescheduleDueToday,
       visitTotal: data?.upcomingVisits?.total,
-      visitHours: data?.upcomingVisits?.hours ?? 48,
+      visitHours: data?.upcomingVisits?.hours ?? null,
       upcomingVisits: mapVisits(data?.upcomingVisits?.items ?? (Array.isArray(data?.upcomingVisits) ? data.upcomingVisits : [])),
     }
   },
@@ -96,8 +96,8 @@ export const dashboardService = {
     return data.activities ?? data
   },
 
-  async getUpcomingVisits({ page = 1, limit = 10, hours = 48 } = {}) {
-    const response = await api.get(ENDPOINTS.dashboard.upcomingVisits, { params: { page, limit, hours } })
+  async getUpcomingVisits({ page = 1, limit = 10, hours } = {}) {
+    const response = await api.get(ENDPOINTS.dashboard.upcomingVisits, { params: { page, limit, ...(hours == null ? {} : { hours }) } })
     if (response?.success === false) throw new Error(response.message)
     const items = response?.data?.items ?? response?.data ?? response?.visits ?? response
     if (!Array.isArray(items)) throw new Error('تعذّر قراءة الزيارات')

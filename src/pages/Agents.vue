@@ -151,7 +151,7 @@
                 آخر تواصل
               </th>
               <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
-                مدة المكالمة
+                مدة المكالمة (ثانية)
               </th>
               <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 الحالة
@@ -205,7 +205,7 @@
                 {{ call.date }}
               </td>
               <td class="px-4 py-3 text-center tabular-nums text-gray-500 whitespace-nowrap">{{ call.lastContact }}</td>
-              <td class="px-4 py-3 text-center tabular-nums text-gray-500" dir="ltr">{{ formatDuration(call.durationSec) }}</td>
+              <td class="px-4 py-3 text-center tabular-nums text-gray-500" dir="ltr">{{ call.durationSec ?? '—' }}</td>
               <td class="px-4 py-3 text-center">
                 <span
                   class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap"
@@ -418,7 +418,7 @@
         return
       }
 
-      const rows = exportItems.map(call => [call.name, call.phone, call.agent, call.type, call.date, call.lastContact, formatDuration(call.durationSec), call.status, call.note])
+      const rows = exportItems.map(call => [call.name, call.phone, call.agent, call.type, call.date, call.lastContact, call.durationSec ?? '—', call.status, call.note])
       const selectedAgent = agentsList.value.find(agent => agent.id === agentFilter.value)
       const selectedStatus = stats.value.find(stat => stat.key === statusFilter.value)
       const exportOptions = {
@@ -467,11 +467,6 @@
   const totalCalls = computed(() => serverTotal.value)
   const agentsList = ref([])
   const rawStats = ref([])
-  function formatDuration(seconds) {
-    if (seconds == null || seconds === '' || !Number.isFinite(Number(seconds))) return '—'
-    const value = Math.max(0, Math.floor(Number(seconds)))
-    return `${Math.floor(value / 3600)}:${String(Math.floor(value / 60) % 60).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`
-  }
 
   /*
    * أيقونات وألوان كل حالة عبارة عن إعدادات عرض ثابتة في الواجهة،
@@ -487,14 +482,7 @@
   }
 
   const stats = computed(() =>
-    (rawStats.value.length ? rawStats.value : [
-      { key: '', label: 'إجمالي المكالمات', value: null },
-      { key: 'interested', label: 'مهتم', value: null },
-      { key: 'not_interested', label: 'غير مهتم', value: null },
-      { key: 'no_answer', label: 'لا يرد', value: null },
-      { key: 'reschedule', label: 'إعادة الجدولة', value: null },
-      { key: 'visit', label: 'زيارة مجدولة', value: null }
-    ]).map(s => ({
+    rawStats.value.map(s => ({
       ...s,
       ...(statIconConfig[s.key] ?? { icon: PhoneCall, iconBg: 'bg-gray-100', iconColor: 'text-gray-500' })
     }))
@@ -593,8 +581,7 @@
     Promise.allSettled([
       dashboardService.getOverview().then(result => {
         const byOutcome = result.today?.byOutcome
-        // An omitted bucket in a supplied histogram is zero; a missing histogram is unknown.
-        const outcomeCount = key => byOutcome ? (Object.hasOwn(byOutcome, key) ? byOutcome[key] : 0) : null
+        const outcomeCount = key => byOutcome?.[key]
         rawStats.value = [
           { key: '', label: 'إجمالي المكالمات', value: result.today?.totalCalls },
           { key: 'interested', label: 'مهتم', value: outcomeCount('interested') },

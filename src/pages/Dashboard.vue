@@ -53,7 +53,7 @@
           </div>
         </div>
         <div v-if="weeklyPerformance.labels.length" class="relative min-h-52 min-w-0 flex-1">
-          <Line :data="lineChartData" :options="lineChartOptions" />
+          <Line :data="lineChartData" :options="lineChartOptions" :plugins="[pointValueLabels]" />
         </div>
         <p v-else role="status" class="text-xs text-gray-400">{{ weeklyMessage }}</p>
       </div>
@@ -84,7 +84,7 @@
                   />
                   {{ item.label }}
                 </span>
-                <span class="text-gray-500 font-medium">{{ item.percent }}%</span>
+                <span v-if="item.percent != null" class="text-gray-500 font-medium">{{ item.percent }}%</span>
               </li>
             </ul>
           </div>
@@ -97,7 +97,7 @@
       <div class="flex items-start justify-between mb-4">
         <div>
           <h3 class="text-sm font-semibold text-gray-900">أداء فريق المبيعات</h3>
-          <p class="text-xs text-gray-400 mt-0.5">المكالمات والتحويلات أول موظف - هذا الأسبوع</p>
+          <p class="text-xs text-gray-400 mt-0.5">المكالمات والتحويلات لكل موظف - آخر 7 أيام</p>
         </div>
         <button
           v-if="permissions.canOpen('/reports')"
@@ -107,8 +107,10 @@
           عرض التقرير الكامل
         </button>
       </div>
-      <Line v-if="teamPerformance.labels.length" :data="areaChartData" :options="areaChartOptions" class="max-h-44" />
-        <p v-else role="status" class="text-xs text-gray-400">{{ teamMessage }}</p>
+      <div v-if="teamPerformance.labels.length" class="relative h-64 sm:h-72">
+        <Line :data="areaChartData" :options="areaChartOptions" :plugins="[pointValueLabels]" />
+      </div>
+      <p v-else role="status" class="text-xs text-gray-400">{{ teamMessage }}</p>
     </div>
 
     <!-- Bottom Row: Activity Log (RIGHT in RTL) + Upcoming Visits (LEFT in RTL) -->
@@ -161,7 +163,7 @@
             "
             >
               <h3 class="text-sm font-semibold text-gray-900">الزيارات القادمة</h3>
-              <p class="text-xs text-gray-400">خلال {{ visitHours }} ساعة</p>
+              <p v-if="visitHours != null" class="text-xs text-gray-400">خلال {{ visitHours }} ساعة</p>
             </div>
           </div>
 
@@ -242,6 +244,36 @@
 
   const router = useRouter()
 
+  const pointValueLabels = {
+    id: 'dashboardPointValues',
+    afterDatasetsDraw(chart) {
+      const { ctx, chartArea } = chart
+      const placed = []
+      ctx.save()
+      ctx.font = 'bold 12px Tajawal, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      chart.data.datasets.forEach((dataset, datasetIndex) => {
+        if (!chart.isDatasetVisible(datasetIndex)) return
+        chart.getDatasetMeta(datasetIndex).data.forEach((point, index) => {
+          const value = dataset.data[index]
+          if (value == null || point.skip) return
+          const label = String(value)
+          const width = ctx.measureText(label).width + 8
+          const x = Math.max(chartArea.left + width / 2, Math.min(chartArea.right - width / 2, point.x))
+          let y = Math.max(chartArea.top + 8, point.y - 16)
+          while (placed.some(box => Math.abs(box.x - x) < (box.width + width) / 2 && Math.abs(box.y - y) < 18)) y -= 18
+          placed.push({ x, y, width })
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
+          ctx.fillRect(x - width / 2, y - 8, width, 16)
+          ctx.fillStyle = dataset.borderColor
+          ctx.fillText(label, x, y)
+        })
+      })
+      ctx.restore()
+    }
+  }
+
   const isLoading = ref(true)
   const loadError = ref(null)
 
@@ -269,16 +301,14 @@
     const start = new Date(end + 'T00:00:00Z')
     start.setUTCDate(start.getUTCDate() - 6)
     const weekStart = start.toISOString().slice(0, 10)
-    const monthStart = monthRange.dateFrom
     const week = { dateFrom: weekStart, dateTo: end }
-    const monthly = reportsService.getOverview(monthRange)
     sourceMessage.value = 'جارٍ التحميل...'
-    const weekly = weekStart < monthStart ? reportsService.getOverview(week) : monthly
+    const weekly = reportsService.getOverview(week)
+    const monthly = reportsService.getOverview(monthRange)
     await Promise.allSettled([
       weekly.then(({ trend }) => {
         if (!active) return
-        const rows = trend.filter(row => row.date >= weekStart && row.date <= end)
-          .sort((a, b) => a.date.localeCompare(b.date))
+        const rows = trend
         weeklyPerformance.value = {
           labels: rows.map(row => row.date),
           calls: rows.map(row => row.calls),
@@ -291,7 +321,7 @@
       monthly.then(({ sources }) => {
         if (!active) return
         donutLegend.value = (sources.rows ?? []).map(row => ({
-          sourceId: row.sourceId, label: row.name, color: row.color || '#94a3b8', percent: row.percent
+          sourceId: row.sourceId, label: row.name, color: row.color, percent: row.percent
         }))
         sourceMessage.value = 'لا توجد بيانات'
       }).catch(() => {
@@ -313,7 +343,7 @@
   const upcomingVisits = ref([])
   const visitTotal = ref(null)
   const visitsHaveMore = ref(false)
-  const visitHours = ref(48)
+  const visitHours = ref(null)
   const loadingVisits = ref(false)
   const visitError = ref('')
   let nextVisitPage = 1
@@ -395,6 +425,7 @@
   const lineChartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    layout: { padding: { top: 24, right: 8, left: 8 } },
     plugins: { legend: { display: false } },
     scales: {
       x: {
@@ -406,11 +437,12 @@
       },
       y: {
         min: 0,
-        max: 120,
+        suggestedMax: 30,
         beginAtZero: true,
+        grace: '20%',
         grid: { display: true, color: '#ECEEF2', lineWidth: 1, drawTicks: false },
         border: { display: false },
-        ticks: { stepSize: 40, font: { size: 11 }, color: '#9CA3AF' }
+        ticks: { stepSize: 10, precision: 0, font: { size: 11 }, color: '#9CA3AF' }
       }
     }
   }
@@ -444,7 +476,9 @@
         borderWidth: 2,
         tension: 0.5,
         fill: false,
-        pointRadius: 0
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        pointHitRadius: 12
       },
       {
         label: 'التحويلات',
@@ -453,18 +487,21 @@
         borderWidth: 2,
         tension: 0.5,
         fill: false,
-        pointRadius: 0
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        pointHitRadius: 12
       }
     ]
   }))
 
   const areaChartOptions = {
     responsive: true,
-    maintainAspectRatio: true,
-    plugins: { legend: { display: false } },
+    maintainAspectRatio: false,
+    layout: { padding: { top: 24, right: 8, left: 8 } },
+    plugins: { legend: { display: true, rtl: true, labels: { font: { family: 'Tajawal' } } } },
     scales: {
       x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#9CA3AF' } },
-      y: { grid: { color: '#F9FAFB' }, ticks: { font: { size: 11 }, color: '#9CA3AF' } }
+      y: { beginAtZero: true, grace: '20%', grid: { color: '#ECEEF2' }, ticks: { precision: 0, maxTicksLimit: 12, font: { size: 11 }, color: '#9CA3AF' } }
     }
   }
 
@@ -485,11 +522,11 @@
     loadError.value = null
     try {
       const overview = await dashboardService.getOverview()
-      const formatCount = value => value == null ? '—' : new Intl.NumberFormat('en-US').format(value)
+      const formatCount = value => value == null ? '—' : value
       stats.value = [
         { label: 'عملاء جدد', value: formatCount(overview.today.newLeads), sub: 'اليوم', icon: UserPlus, color: '#2563ff', background: '#eff6ff' },
         { label: 'مكالمات اليوم', value: formatCount(overview.today.totalCalls), sub: 'إجمالي مكالمات اليوم', icon: Phone, color: '#8b3dff', background: '#f5f1ff' },
-        { label: 'عملاء مهتمون', value: formatCount(overview.leads.byStatus?.interested ?? (overview.leads.byStatus ? 0 : null)), sub: 'إجمالي المهتمين', icon: Star, color: '#ffad00', background: '#fffae9' },
+        { label: 'عملاء مهتمون', value: formatCount(overview.leads.byStatus?.interested), sub: 'إجمالي المهتمين', icon: Star, color: '#ffad00', background: '#fffae9' },
         { label: 'زيارات اليوم', value: formatCount(overview.today.visits), sub: 'اليوم', icon: CalendarDays, color: '#00c88a', background: '#ecfcf5' },
         { label: 'إجمالي العملاء', value: formatCount(overview.leads.total), sub: 'العملاء المسجلون', icon: ChartNoAxesCombined, color: '#ff4057', background: '#fff1f3' },
         { label: 'إعادة الجدولة', value: formatCount(overview.rescheduleDueToday), sub: 'مستحقة اليوم', icon: Award, color: '#00b8d9', background: '#eafcfe' },
@@ -504,11 +541,10 @@
         visitsHaveMore.value = first.items.length >= 10
         nextVisitPage = 2
       } catch {
-        upcomingVisits.value = overview.upcomingVisits.slice(0, 10)
-        visitTotal.value = overview.visitTotal ?? null
-        visitsHaveMore.value = upcomingVisits.value.length >= 10
-        nextVisitPage = upcomingVisits.value.length === 10 ? 2 : 1
-        visitError.value = 'تعذّر تحديث الزيارات. المعروض من ملخص لوحة التحكم.'
+        upcomingVisits.value = []
+        visitTotal.value = null
+        visitsHaveMore.value = false
+        visitError.value = 'تعذّر تحميل الزيارات القادمة.'
       }
     } catch (err) {
       loadError.value = err

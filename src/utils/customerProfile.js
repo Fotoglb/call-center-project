@@ -7,7 +7,6 @@ function entryView(record, category, index, at) {
     : at ?? record.startedAt ?? record.uploadedAt ?? record.createdAt
   const date = new Date(rawDate ?? undefined)
   const validDate = Number.isFinite(date.getTime())
-  const duration = record.durationSec == null || record.durationSec === '' ? NaN : Number(record.durationSec)
   let fileUrl = null
   if (typeof record.fileUrl === 'string') {
     const rawUrl = record.fileUrl.match(/^\[[^\]]*\]\((https?:\/\/[^\s]+)\)$/)?.[1] ?? record.fileUrl
@@ -37,8 +36,7 @@ function entryView(record, category, index, at) {
     meta: category === 'visits' ? record.userId?.name ?? ''
       : record.userId?.name ?? record.uploadedBy?.name ?? '',
     fileUrl,
-    duration: category === 'calls' && record.durationSec != null && Number.isInteger(duration) && duration >= 0
-      ? `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, '0')}` : null,
+    duration: category === 'calls' ? record.durationSec ?? null : null,
     tag: category === 'calls' ? statusLabels[record.outcome] ?? record.outcome ?? '' : '',
     tagClass: ({ interested: 'bg-emerald-50 text-emerald-600', not_interested: 'bg-red-50 text-red-500', no_answer: 'bg-gray-100 text-gray-500', reschedule: 'bg-violet-50 text-violet-500' })[record.outcome] ?? 'bg-gray-100 text-gray-500',
     date: validDate ? date.toLocaleDateString('ar', { calendar: 'gregory' }) : '—',

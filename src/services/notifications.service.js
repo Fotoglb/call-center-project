@@ -15,13 +15,17 @@ export const notificationsService = {
     if (count == null || count === '' || typeof count === 'boolean' || !Number.isSafeInteger(Number(count)) || Number(count) < 0) {
       throw new Error('عدد الإشعارات غير متاح')
     }
-    return Number(count)
+    return count
   },
   async markRead(id) {
     if (typeof id !== 'string' || !id.trim()) throw new Error('معرّف الإشعار مطلوب')
-    return api.patch(ENDPOINTS.notifications.read(id.trim()))
+    const response = await api.patch(ENDPOINTS.notifications.read(id.trim()))
+    if (response?.success === false) throw new Error(response.message || 'تعذّر تحديث الإشعار')
+    return response
   },
   async markAllRead() {
-    return api.patch(ENDPOINTS.notifications.readAll)
+    const response = await api.patch(ENDPOINTS.notifications.readAll)
+    if (response?.success === false) throw new Error(response.message || 'تعذّر تحديث الإشعارات')
+    return response
   }
 }
