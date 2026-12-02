@@ -208,7 +208,7 @@
   const permissions = useAuthStore()
   import { ref, computed, onMounted, watch } from 'vue'
   import { useRouter } from 'vue-router'
-  import { Clock, UserPlus, Phone, Star, CalendarDays, ChartNoAxesCombined, Award, UserRoundPlus, PhoneCall, MapPin, CalendarClock, CircleCheck, ShieldAlert, Pencil } from '@lucide/vue'
+  import { Clock, UserPlus, Phone, Star, CalendarDays, ChartNoAxesCombined, Award, UserRoundPlus, PhoneCall, MapPin, CalendarClock, CircleCheck, ShieldAlert, Pencil, NotebookPen } from '@lucide/vue'
   import { Line, Doughnut } from 'vue-chartjs'
   import {
     Chart as ChartJS,
@@ -345,15 +345,11 @@
       : elapsedMinutes < 60 ? `${elapsedMinutes} د`
         : elapsedMinutes < 1440 ? `${Math.floor(elapsedMinutes / 60)} س`
           : `${Math.floor(elapsedMinutes / 1440)} ي`
-    const description = item.description ?? ''
-    const separator = description.indexOf(':')
     return {
       id: item.id,
       user: item.userId?.name ?? '—',
       action: item.action,
-      description: separator >= 0
-        ? `${description.slice(0, separator).trim()} [${description.slice(separator + 1).trim()}]`
-        : description,
+      description: item.description ?? '',
       time
     }
   }
@@ -361,9 +357,11 @@
   function activityStyle(action) {
     const event = String(action ?? '').toLowerCase()
     if (event.includes('unreachable')) return { icon: ShieldAlert, background: 'bg-red-50', color: 'text-red-500' }
+    if (event === 'visit_done') return { icon: MapPin, background: 'bg-violet-50', color: 'text-violet-600' }
     if (event.includes('visit') && /(complete|done|finish)/.test(event)) return { icon: CircleCheck, background: 'bg-emerald-50', color: 'text-emerald-500' }
     if (event.includes('visit') && /(schedule|reschedule|creat|add|book)/.test(event)) return { icon: CalendarClock, background: 'bg-amber-50', color: 'text-amber-500' }
     if (event.includes('visit')) return { icon: MapPin, background: 'bg-violet-50', color: 'text-violet-600' }
+    if (event === 'note_added') return { icon: NotebookPen, background: 'bg-amber-50', color: 'text-amber-500' }
     if (event.includes('call') && /(complete|success|answer)/.test(event)) return { icon: CircleCheck, background: 'bg-emerald-50', color: 'text-emerald-500' }
     if (event.includes('call')) return { icon: PhoneCall, background: 'bg-emerald-50', color: 'text-emerald-500' }
     if (event.includes('lead') && /(creat|add)/.test(event)) return { icon: UserRoundPlus, background: 'bg-blue-50', color: 'text-blue-600' }
