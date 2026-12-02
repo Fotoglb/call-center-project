@@ -152,7 +152,7 @@
     { label: 'التقارير', path: '/reports', icon: BarChart2, permission: 'reports.daily' },
     { label: 'المستخدمون', path: '/users', icon: Users, permission: 'employees.manage' },
     { label: 'سجل المكالمات', path: '/calls', icon: PhoneCall },
-    { label: 'الإعدادات', path: '/settings', icon: Settings, disabled: true },
+    { label: 'الإعدادات', path: '/settings', icon: Settings },
     { label: 'المساعدة', path: '/help', icon: HelpCircle }
   ]
 

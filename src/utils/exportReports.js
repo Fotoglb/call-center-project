@@ -1037,9 +1037,11 @@ async function fallbackPdf(pdf, r, parts) {
   const host = element(
     'div',
     null,
-    `position:absolute;left:-20000px;top:0;width:1500px;min-height:965px;box-sizing:border-box;padding:28px;background:white;color:#1e293b;font-family:${fontFamily};direction:rtl;`
+    `position:absolute;left:-20000px;top:0;width:1500px;min-height:965px;box-sizing:border-box;padding:28px;background:white;color:#1e293b;font-family:${fontFamily};direction:rtl;text-align:right;line-height:1.8;`
   )
   document.body.append(host)
+  await document.fonts.load('16px Tajawal', 'العربية 123')
+  await document.fonts.ready
   const limit = 965
   let first = true
   const reset = title => host.replaceChildren(htmlHeader(r, title))
