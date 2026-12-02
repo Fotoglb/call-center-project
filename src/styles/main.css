@@ -19,6 +19,11 @@ table td > .flex {
   justify-content: center;
 }
 
+:where(button, input, select, textarea, [role='button']):focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 @theme {
   --color-primary: #00203f;
   --color-secondary: #2ea4dc;

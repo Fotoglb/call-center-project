@@ -53,7 +53,7 @@
           </div>
         </div>
         <div v-if="weeklyPerformance.labels.length" class="relative min-h-52 min-w-0 flex-1">
-          <Line :data="lineChartData" :options="lineChartOptions" :plugins="[pointValueLabels]" />
+          <Line :data="lineChartData" :options="lineChartOptions" />
         </div>
         <p v-else role="status" class="text-xs text-gray-400">{{ weeklyMessage }}</p>
       </div>
@@ -108,7 +108,7 @@
         </button>
       </div>
       <div v-if="teamPerformance.labels.length" class="relative h-64 sm:h-72">
-        <Line :data="areaChartData" :options="areaChartOptions" :plugins="[pointValueLabels]" />
+        <Line :data="areaChartData" :options="areaChartOptions" />
       </div>
       <p v-else role="status" class="text-xs text-gray-400">{{ teamMessage }}</p>
     </div>
@@ -244,35 +244,6 @@
 
   const router = useRouter()
 
-  const pointValueLabels = {
-    id: 'dashboardPointValues',
-    afterDatasetsDraw(chart) {
-      const { ctx, chartArea } = chart
-      const placed = []
-      ctx.save()
-      ctx.font = 'bold 12px Tajawal, sans-serif'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      chart.data.datasets.forEach((dataset, datasetIndex) => {
-        if (!chart.isDatasetVisible(datasetIndex)) return
-        chart.getDatasetMeta(datasetIndex).data.forEach((point, index) => {
-          const value = dataset.data[index]
-          if (value == null || point.skip) return
-          const label = String(value)
-          const width = ctx.measureText(label).width + 8
-          const x = Math.max(chartArea.left + width / 2, Math.min(chartArea.right - width / 2, point.x))
-          let y = Math.max(chartArea.top + 8, point.y - 16)
-          while (placed.some(box => Math.abs(box.x - x) < (box.width + width) / 2 && Math.abs(box.y - y) < 18)) y -= 18
-          placed.push({ x, y, width })
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
-          ctx.fillRect(x - width / 2, y - 8, width, 16)
-          ctx.fillStyle = dataset.borderColor
-          ctx.fillText(label, x, y)
-        })
-      })
-      ctx.restore()
-    }
-  }
 
   const isLoading = ref(true)
   const loadError = ref(null)

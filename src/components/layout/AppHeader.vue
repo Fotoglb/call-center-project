@@ -242,7 +242,7 @@
   })
 
   watch(() => router.currentRoute.value.name, routeName => {
-    if (routeName === 'Dashboard') loadNotifications()
+    if (routeName === 'Home') loadNotifications()
   }, { immediate: true })
 
   onUnmounted(() => {
