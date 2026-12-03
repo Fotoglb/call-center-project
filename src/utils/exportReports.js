@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs'
 import JSZip from 'jszip'
 import html2canvas from 'html2canvas-pro'
+import { mountExportSurface, revealExportClone } from './exportSurface'
 import jsPDF from 'jspdf'
 import { Chart, registerables } from 'chart.js'
 import { autoTable } from 'jspdf-autotable'
@@ -1022,9 +1023,7 @@ async function fallbackPdf(pdf, r, parts) {
     null,
     `position:absolute;left:-20000px;top:0;width:1500px;min-height:965px;box-sizing:border-box;padding:28px;background:white;color:#1e293b;font-family:${fontFamily};direction:rtl;text-align:right;line-height:1.8;`
   )
-  document.body.append(host)
-  await document.fonts.load('16px Tajawal', 'العربية 123')
-  await document.fonts.ready
+  const removeSurface = mountExportSurface(host)
   const limit = 965
   let first = true
   const reset = title => host.replaceChildren(htmlHeader(r, title))
@@ -1033,6 +1032,9 @@ async function fallbackPdf(pdf, r, parts) {
       scale: 2,
       backgroundColor: '#fff',
       windowWidth: 1550,
+      scrollX: 0,
+      scrollY: 0,
+      onclone: revealExportClone,
       logging: false
     })
     try {
@@ -1052,6 +1054,8 @@ async function fallbackPdf(pdf, r, parts) {
     }
   }
   try {
+    await document.fonts.load('16px Tajawal', 'العربية 123')
+    await document.fonts.ready
     for (const part of parts) {
       reset(part.title)
       if (part.type === 'summary') {
@@ -1178,7 +1182,7 @@ async function fallbackPdf(pdf, r, parts) {
       }
     }
   } finally {
-    host.remove()
+    removeSurface()
   }
 }
 export async function exportReportsPdf(report) {

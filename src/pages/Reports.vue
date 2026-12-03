@@ -9,7 +9,7 @@
       </div>
 
       <!-- Export Actions -->
-      <div class="flex flex-wrap items-center justify-end gap-2">
+      <div class="report-export-actions flex flex-wrap items-center justify-end gap-2">
         <div ref="shareMenuRef" class="relative">
           <button
             type="button"
@@ -41,6 +41,7 @@
 
         <button
           type="button"
+          :class="{ 'export-preparing': isExportingPdf }"
           class="cursor-pointer rounded-lg bg-blue px-8 py-2 text-xs font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           :disabled="isExportingPdf || isShareBusy || isLoading || !hasExportData"
           @click="onExportPdfClick"
@@ -51,7 +52,7 @@
         <button
           type="button"
           class="rounded-lg bg-blue-dark px-8 py-2 text-xs font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-          :class="isExportingExcel ? 'cursor-not-allowed' : 'cursor-pointer'"
+          :class="[isExportingExcel ? 'cursor-not-allowed' : 'cursor-pointer', { 'export-preparing': isExportingExcel }]"
           :disabled="isExportingExcel || isLoading || !hasExportData"
           @click="exportExcel"
         >
@@ -66,7 +67,7 @@
     </div>
 
     <!-- Filters and Period -->
-    <div v-if="!isExportingPdf" class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <!-- Filters -->
       <div class="flex flex-wrap items-center gap-2">
         <!-- Date Range -->
@@ -426,7 +427,7 @@
               }}
             </p>
             <button
-              v-if="currentEmployeeError && !isExportingPdf"
+              v-if="currentEmployeeError"
               class="text-blue underline"
               @click="loadReportData"
             >
@@ -518,7 +519,7 @@
         </p>
       </div>
 
-      <div class="overflow-x-auto">
+      <div v-stable-table class="overflow-x-auto">
         <table class="w-full min-w-262.5 text-xs">
           <thead class="border-b border-gray-100 bg-white">
             <tr>
@@ -563,7 +564,7 @@
               </td>
             </tr>
             <tr
-              v-for="employee in isExportingPdf ? employeeRows : employeePageRows"
+              v-for="employee in employeePageRows"
               :key="employee.id"
               class="transition-colors hover:bg-gray-50"
             >
@@ -608,7 +609,7 @@
           </tbody>
         </table>
         <div
-          v-if="!isExportingPdf && employeeRows.length"
+          v-if="employeeRows.length"
           class="flex items-center justify-between gap-3 border-t border-gray-100 px-5 py-3 text-xs text-gray-500"
           dir="rtl"
         >
@@ -678,6 +679,7 @@
   import { exportReportsExcel, exportReportsPdf } from '@/utils/exportReports'
   import { buildPdfFileName } from '@/utils/fileName'
   import { downloadBlob } from '@/utils/downloadFile'
+  import { mountExportSurface } from '@/utils/exportSurface'
   import { reportsService } from '@/services/reports.service'
 
   ChartJS.register(
@@ -1533,22 +1535,25 @@
     canvas.style.width = `${baseWidth}px`
     canvas.style.height = `${baseHeight}px`
     host.appendChild(canvas)
-    document.body.appendChild(host)
+    const removeSurface = mountExportSurface(host)
+    let chart
+    try {
     const exportOptions = JSON.parse(JSON.stringify(options || {}))
     exportOptions.responsive = false
     exportOptions.maintainAspectRatio = false
     exportOptions.animation = false
     exportOptions.devicePixelRatio = 3
-    const chart = new ChartJS(canvas, {
+    chart = new ChartJS(canvas, {
       type,
       data: JSON.parse(JSON.stringify(data)),
       options: exportOptions
     })
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    const image = chart.toBase64Image('image/png', 1)
-    chart.destroy()
-    host.remove()
-    return image
+    return chart.toBase64Image('image/png', 1)
+    } finally {
+      chart?.destroy()
+      removeSurface()
+    }
   }
 
   async function exportPayload(highResolution = false) {
@@ -1710,14 +1715,7 @@
       }
       const blob = await exportReportsExcel(payload)
       const stamp = dateFrom.value + '_' + dateTo.value
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = 'تقرير_التقارير_والتحليلات_' + stamp + '.xlsx'
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      downloadBlob(blob, 'تقرير_التقارير_والتحليلات_' + stamp + '.xlsx')
       notification.success('تم تصدير التقرير إلى Excel بنجاح')
     } catch (error) {
       console.error('Excel export failed:', error)
@@ -1821,6 +1819,9 @@
 </script>
 
 <style scoped>
+  .export-preparing { cursor: progress !important; }
+  .report-export-actions > button,
+  .report-export-actions > div > button { width: 160px; height: 36px; padding-inline: 12px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
   button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer !important; }
   .report-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; min-width: 0; }
   .report-stat { min-width: 0; padding: 16px 20px 14px; container-type: inline-size; border-radius: 18px; background: white; display: flex; flex-direction: column; align-items: flex-start; text-align: start; }

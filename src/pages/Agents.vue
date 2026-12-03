@@ -133,7 +133,7 @@
         </div>
       </div>
 
-      <div class="overflow-x-auto">
+      <div v-stable-table class="overflow-x-auto">
         <table class="w-full text-center text-xs">
           <thead class="bg-gray-100 border-b border-gray-200">
             <tr>

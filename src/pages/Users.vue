@@ -24,7 +24,7 @@
     </form>
 
     <div class="bg-white rounded-2xl overflow-hidden">
-      <div class="overflow-x-auto">
+      <div v-stable-table class="overflow-x-auto">
         <table class="w-full text-sm text-start">
           <thead class="border-b border-gray-100 text-gray-500 text-xs">
             <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'كلمة المرور', 'حذف']" :key="label" class="p-4 text-start font-medium">{{ label }}</th></tr>

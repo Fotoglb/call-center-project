@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5">
+  <div class="customers-page space-y-5">
     <!-- Actions + Filters Card -->
     <div class="bg-white border border-gray-100 rounded-2xl p-5 space-y-4">
       <div class="sm:flex sm:space-y-0 space-y-3 items-start justify-between">
@@ -60,7 +60,7 @@
             class="absolute inset-e-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
           />
         </div>
-        <div v-for="filter in filters" :key="filter.key" class="relative">
+        <div v-for="filter in filters" :key="filter.key" class="relative w-36 shrink-0">
           <input v-if="filter.key === 'city'" v-model.lazy.trim="activeFilters.city" list="customer-city-suggestions"
             @keydown.enter.prevent="activeFilters.city = $event.target.value.trim()"
             :aria-label="filter.label" placeholder="المدينة : الكل"
@@ -74,7 +74,7 @@
             :aria-busy="filterLoading[filterGroup(filter.key)] || false"
             @focus="prepareFilter(filter.key)"
             @pointerdown="prepareFilter(filter.key)"
-            class="appearance-none text-xs text-gray-600 bg-white border border-gray-200 rounded-lg ps-3 pe-7 py-2 hover:border-gray-300 focus:outline-none focus:border-indigo-400 cursor-pointer"
+            class="appearance-none w-full text-xs text-gray-600 bg-white border border-gray-200 rounded-lg ps-3 pe-7 py-2 hover:border-gray-300 focus:outline-none focus:border-indigo-400 cursor-pointer"
           >
             <option value="">{{ filter.label }} : الكل</option>
             <option v-if="filterLoading[filterGroup(filter.key)]" disabled>جارٍ تحميل الخيارات...</option>
@@ -102,7 +102,7 @@
 
     <!-- Table Card -->
     <div class="bg-white border border-gray-100 rounded-xl overflow-hidden">
-      <div class="overflow-x-auto">
+      <div v-stable-table class="overflow-x-auto">
         <table class="w-full text-xs text-center">
           <thead class="bg-white border-b border-gray-200">
             <tr>
@@ -131,19 +131,16 @@
                 التاريخ
               </th>
               <th class="text-center px-4 py-3 text-gray-900 font-semibold whitespace-nowrap">
-                مسودة
-              </th>
-              <th class="text-center px-4 py-3 text-gray-900 font-semibold whitespace-nowrap">
                 الإجراءات
               </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200">
-            <tr v-if="isLoading">
-              <td colspan="10" class="text-center text-gray-400 py-8">...جارٍ التحميل</td>
+            <tr v-if="isLoading && !paginatedCustomers.length">
+              <td colspan="9" class="text-center text-gray-400 py-8">...جارٍ التحميل</td>
             </tr>
             <tr v-else-if="loadError">
-              <td colspan="10" class="text-center py-8">
+              <td colspan="9" class="text-center py-8">
                 <p class="text-red-500 mb-2">
                   {{ loadError.message || 'تعذر تحميل بيانات العملاء' }}
                 </p>
@@ -169,12 +166,12 @@
                     <span
                       class="block w-[104px] shrink-0 truncate font-medium text-gray-800 hover:text-indigo-600 hover:underline transition-colors"
                       :title="customer.name"
-                      >{{ customer.name }}</span
+                      >{{ customer.name || '—' }}</span
                     >
                   </div>
                 </td>
-                <td class="px-4 py-3 text-gray-900 tabular-nums" dir="ltr">{{ customer.phone }}</td>
-                <td class="w-32 max-w-[140px] truncate px-2 py-3 text-gray-900 tabular-nums" dir="ltr" :title="customer.email">{{ customer.email }}</td>
+                <td class="px-4 py-3 text-gray-900 tabular-nums" dir="ltr">{{ customer.phone || '—' }}</td>
+                <td class="w-32 max-w-[140px] truncate px-2 py-3 text-gray-900 tabular-nums" dir="ltr" :title="customer.email || '—'">{{ customer.email || '—' }}</td>
                 <td class="px-4 py-3">
                   <span
                     class="inline-block w-32 truncate align-middle text-center px-2 py-0.5 rounded text-xs font-medium"
@@ -192,16 +189,11 @@
                     }}
                   </span>
                 </td>
-                <td class="w-24 max-w-[96px] truncate px-2 py-3 text-gray-900" :title="customer.type">{{ customer.type }}</td>
-                <td class="px-4 py-3 text-gray-900">{{ customer.city }}</td>
-                <td class="px-4 py-3 text-gray-900">{{ customer.agent }}</td>
+                <td class="w-24 max-w-[96px] truncate px-2 py-3 text-gray-900" :title="customer.type || '—'">{{ customer.type || '—' }}</td>
+                <td class="px-4 py-3 text-gray-900">{{ customer.city || '—' }}</td>
+                <td class="px-4 py-3 text-gray-900">{{ customer.agent || '—' }}</td>
                 <td class="px-4 py-3 text-gray-900 tabular-nums whitespace-nowrap">
                   {{ customer.date }}
-                </td>
-                <td class="px-4 py-3 text-gray-900 whitespace-nowrap">
-                  {{
-                    customer.isDraft === true ? 'مسودة' : customer.isDraft === false ? 'مكتمل' : '—'
-                  }}
                 </td>
                 <td class="px-4 py-3">
                   <div class="flex items-center gap-3">
@@ -226,7 +218,7 @@
                 </td>
               </tr>
               <tr v-if="paginatedCustomers.length === 0">
-                <td colspan="10" class="text-center text-gray-400 py-8">لا توجد نتائج</td>
+                <td colspan="9" class="text-center text-gray-400 py-8">لا توجد نتائج</td>
               </tr>
             </template>
           </tbody>
@@ -729,3 +721,7 @@
     paginatedCustomers.value.length ? startIndex.value + paginatedCustomers.value.length : 0
   )
 </script>
+
+<style scoped>
+.customers-page button:not(:disabled), .customers-page a, .customers-page select:not(:disabled), .customers-page input[type='checkbox']:not(:disabled), .customers-page input[type='radio']:not(:disabled), .customers-page [role='button']:not([aria-disabled='true']) { cursor: pointer !important; }
+</style>

@@ -10,8 +10,10 @@ import '@fontsource/tajawal/700.css'
 import '@fontsource/tajawal/800.css'
 import '@fontsource/tajawal/900.css'
 import '@/styles/main.css'
+import { stableTable } from '@/directives/stableTable'
 
 const app = createApp(App)
+app.directive('stable-table', stableTable)
 
 app.use(createPinia())
 app.use(router)
