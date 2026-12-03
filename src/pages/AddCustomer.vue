@@ -530,6 +530,7 @@
 </script>
 
 <style scoped>
+button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled), input[type='date']::-webkit-calendar-picker-indicator { cursor: pointer !important; }
 .customer-editor { padding: 4px 0 16px; }
 .customer-columns { align-items: start; }
 .customer-form-card { padding: 24px; }

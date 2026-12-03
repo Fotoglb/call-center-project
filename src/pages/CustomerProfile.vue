@@ -26,7 +26,7 @@
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button
-          class="flex items-center gap-1.5 text-xs text-gray-600 border border-gray-200 rounded-lg px-3 py-2 hover:bg-gray-50 cursor-pointer transition-colors"
+          class="flex items-center gap-1.5 text-xs text-gray-600 border border-gray-200 rounded-lg px-3 py-2 hover:bg-gray-50 !cursor-pointer transition-colors"
           @click="router.back()"
         >
           <ArrowRight :size="14" />
@@ -34,7 +34,7 @@
         </button>
         <button
           v-if="permissions.can('customers.viewEdit')"
-          class="flex items-center gap-1.5 text-xs font-semibold text-blue bg-sky-light border border-blue-200 rounded-lg px-3 py-2 hover:bg-sky-lighter cursor-pointer transition-colors"
+          class="flex items-center gap-1.5 text-xs font-semibold text-blue bg-sky-light border border-blue-200 rounded-lg px-3 py-2 hover:bg-sky-lighter !cursor-pointer transition-colors"
           @click="
             router.push({
               name: 'AddCustomer',
@@ -49,7 +49,7 @@
         </button>
         <button
           v-if="permissions.can('callCenter.logCall')"
-          class="flex items-center gap-1.5 text-xs font-semibold text-white bg-blue rounded-lg px-3 py-2 hover:bg-blue-dark cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="flex items-center gap-1.5 text-xs font-semibold text-white bg-blue rounded-lg px-3 py-2 hover:bg-blue-dark !cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="isDialing"
           @click="startCall"
         >
@@ -199,7 +199,7 @@
             <button
               v-for="tab in activityTabs"
               :key="tab.key"
-              class="px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              class="px-3 text-xs font-medium transition-colors !cursor-pointer whitespace-nowrap shrink-0"
               :class="
                 activeActivityTab === tab.key
                   ? 'text-blue border-b-2 border-blue'
@@ -464,6 +464,7 @@
 </script>
 
 <style scoped>
+button:not(:disabled), a, [role='button']:not([aria-disabled='true']) { cursor: pointer !important; }
 .activity-timeline-list {
   max-height: 680px;
   min-height: 0;

@@ -56,7 +56,7 @@
           <button
             v-for="f in permittedFilterTabs"
             :key="f.key"
-            class="px-3 py-4 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0"
+            class="px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0"
             :class="
               activeFilter === f.key
                 ? 'bg-blue-light text-blue-dark'
@@ -214,7 +214,7 @@
                 <div class="flex items-center gap-2 shrink-0">
                   <button
                     v-if="permissions.can('customerProfile.view') && resultLeadId"
-                    class="flex shrink-0 items-center justify-center whitespace-nowrap text-xs text-gray-900 bg-slate-50 border border-slate-200 rounded-xl w-24 h-12 px-2 hover:bg-white cursor-pointer transition-colors"
+                    class="flex shrink-0 items-center justify-center whitespace-nowrap text-xs text-gray-900 bg-slate-50 border border-slate-200 rounded-xl w-24 h-12 px-2 hover:bg-white !cursor-pointer transition-colors"
                     @click="
                       router.push({ name: 'CustomerProfile', params: { id: resultLeadId } })
                     "
@@ -882,7 +882,7 @@
     isUnreachableSaving.value = true
     try {
       await customersService.update(leadId, { isUnreachable: nextValue })
-      notification.success(nextValue ? 'تم تحديد العميل غير قابل للوصول' : 'تم إلغاء حالة غير قابل للوصول')
+      notification.success(nextValue ? 'تم تحديد حالة: العميل لم يرد 3 مرات' : 'تم إلغاء حالة: العميل لم يرد 3 مرات')
     } catch (error) {
       selectedCall.value.isUnreachable = !nextValue
       notification.error(error?.message || 'تعذّر تحديث حالة الوصول للعميل')
@@ -1074,11 +1074,12 @@
 </script>
 
 <style scoped>
+button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer !important; }
 .customer-summary { font-size: 14px; font-weight: 400; color: #737373; line-height: 1.7; }
 .queue-entry { min-height: 132px; }
 .history-entry { min-height: 104px; }
 @media (max-width: 1280px) { .history-meta { flex-direction: column; align-items: flex-end; white-space: normal; } }
-.call-queue { overflow: hidden; height: clamp(460px, 78vh, 800px); align-self: start; }
+.call-queue { overflow: hidden; height: clamp(480px, 82vh, 840px); align-self: start; }
 @media (min-width: 1024px) {
   .calls-columns { align-items: start; }
 }

@@ -980,7 +980,6 @@
 
       y: {
         min: 0,
-        suggestedMax: 120,
         beginAtZero: true,
 
         grid: {
@@ -1002,7 +1001,8 @@
         },
 
         ticks: {
-          stepSize: 40,
+          maxTicksLimit: 5,
+          precision: 0,
           padding: 12,
           color: '#374151',
 
@@ -1821,6 +1821,7 @@
 </script>
 
 <style scoped>
+  button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer !important; }
   .report-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; min-width: 0; }
   .report-stat { min-width: 0; padding: 16px 20px 14px; container-type: inline-size; border-radius: 18px; background: white; display: flex; flex-direction: column; align-items: flex-start; text-align: start; }
   .report-stat-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-bottom: 8px; }

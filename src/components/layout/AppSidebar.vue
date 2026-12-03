@@ -43,7 +43,7 @@
     <!-- Logout -->
     <div class="border-t border-accent/20 p-3 flex-shrink-0">
       <button
-        class="flex items-center gap-3 w-full px-3 py-2.5 text-sm text-accent/60 hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
+        class="flex items-center gap-3 w-full px-3 py-2.5 text-sm text-accent/60 hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors !cursor-pointer"
         @click="handleLogout"
         :disabled="authStore.isLoggingOut"
         :aria-busy="authStore.isLoggingOut"

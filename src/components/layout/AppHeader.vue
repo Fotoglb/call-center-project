@@ -26,18 +26,16 @@
           v-for="customer in searchResults"
           :key="customer.id"
           type="button"
-          class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-gray-50 cursor-pointer transition-colors"
+          class="flex w-full flex-row items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-gray-50 !cursor-pointer transition-colors"
           @click="goToCustomer(customer)"
         >
           <div
-            class="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-xs font-bold text-secondary shrink-0"
+            class="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-xs font-bold text-secondary shrink-0 self-center"
           >
             {{ customer.name.charAt(0) }}
           </div>
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-semibold text-gray-800 truncate">{{ customer.name }}</p>
-            <p class="text-xs text-gray-400 tabular-nums" dir="ltr">{{ customer.phone }}</p>
-          </div>
+          <p class="min-w-0 flex-1 text-xs font-semibold text-gray-800 truncate">{{ customer.name }}</p>
+          <p class="shrink-0 text-xs text-gray-400 tabular-nums" dir="ltr">{{ customer.phone }}</p>
         </button>
 
         <p v-if="isSearching" class="px-2.5 py-2 text-xs text-gray-400">...جارٍ البحث</p>

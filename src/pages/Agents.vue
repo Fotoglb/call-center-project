@@ -33,14 +33,17 @@
         v-for="stat in stats"
         :key="stat.key"
         :disabled="stat.key === 'visit'"
-        class="bg-gray-50 rounded-xl border p-4 text-start transition-colors cursor-pointer"
+        class="bg-gray-50 rounded-xl border p-4 text-start transition-colors"
         :class="
-          statusFilter === stat.key
-            ? 'border-indigo-400 ring-2 ring-indigo-100'
-          : stat.key === 'visit' ? 'border-transparent cursor-default' : 'border-transparent hover:border-gray-300'
+          [
+            stat.key === 'visit' ? '!cursor-default' : '!cursor-pointer',
+            statusFilter === stat.key && stat.key !== 'visit'
+              ? 'is-filter-active'
+              : 'border-transparent hover:border-gray-300'
+          ]
         "
         @click="stat.key !== 'visit' && toggleStatusFilter(stat.key)"
-        :aria-pressed="statusFilter === stat.key"
+        :aria-pressed="stat.key !== 'visit' && statusFilter === stat.key"
       >
         <div class="w-8 h-8 rounded-lg flex items-center justify-center mb-2" :class="stat.iconBg">
           <component :is="stat.icon" :size="15" :class="stat.iconColor" />
@@ -164,7 +167,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200">
-            <tr v-if="isLoading">
+            <tr v-if="isLoading && !allCalls.length">
               <td colspan="9" class="text-center text-gray-400 py-8">...جارٍ التحميل</td>
             </tr>
             <tr v-else-if="loadError">
@@ -625,11 +628,13 @@
 </script>
 
 <style scoped>
+button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer !important; }
 .call-history > div:first-child h1 { font-size: 18px; }
 .call-history > div:first-child button { min-height: 40px; border: 0; border-radius: 8px; padding-inline: 24px; }
 .call-history > div:first-child button:first-child { background: #4097f4; color: white; }
 .call-history > div:first-child button:last-child { background: #edf6ff; color: #4097f4; }
 .history-stats > button { background: white; border: 1px solid #dbeafe; border-radius: 14px; padding: 18px; min-height: 180px; }
+.history-stats > button.is-filter-active { background: #eff6ff; border: 2px solid #4097f4; box-shadow: inset 0 0 0 2px rgb(64 151 244 / 12%); }
 .history-stats > button > div { width: 48px; height: 48px; margin-bottom: 20px; }
 .history-stats > button > p:first-of-type { font-size: 24px; }
 .history-stats > button > p:last-child { font-size: 14px; color: #222; }
