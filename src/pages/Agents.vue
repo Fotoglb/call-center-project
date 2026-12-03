@@ -32,13 +32,15 @@
       <button
         v-for="stat in stats"
         :key="stat.key"
+        :disabled="stat.key === 'visit'"
         class="bg-gray-50 rounded-xl border p-4 text-start transition-colors cursor-pointer"
         :class="
           statusFilter === stat.key
             ? 'border-indigo-400 ring-2 ring-indigo-100'
-            : 'border-transparent hover:border-gray-300'
+          : stat.key === 'visit' ? 'border-transparent cursor-default' : 'border-transparent hover:border-gray-300'
         "
-        @click="toggleStatusFilter(stat.key)"
+        @click="stat.key !== 'visit' && toggleStatusFilter(stat.key)"
+        :aria-pressed="statusFilter === stat.key"
       >
         <div class="w-8 h-8 rounded-lg flex items-center justify-center mb-2" :class="stat.iconBg">
           <component :is="stat.icon" :size="15" :class="stat.iconColor" />
@@ -489,7 +491,6 @@
   )
 
   function toggleStatusFilter(key) {
-    if (key === 'visit') return
     statusFilter.value = statusFilter.value === key ? '' : key
     currentPage.value = 1
   }
@@ -593,7 +594,7 @@
       }).catch(error => { loadError.value ??= error }),
       lookupsService.get().then(result => {
         callTypes.value = result.projectTypes
-        outcomeOptions.value = result.callOutcomes
+        outcomeOptions.value = result.callStatuses ?? []
       }).catch(() => {}),
       usersService.options({ role: 'call_center' }).then(response => {
         const body = response?.data ?? response

@@ -58,7 +58,7 @@ export const customersService = {
       throw new Error('رقم الصفحة أو عدد النتائج غير صحيح؛ الحد الأقصى 100')
     }
     const query = { page, limit }
-    for (const key of ['q', 'sourceId', 'assignedTo', 'city', 'callStatus', 'projectType', 'priority', 'from', 'to']) {
+    for (const key of ['q', 'sourceId', 'assignedTo', 'city', 'callStatus', 'projectType', 'businessType', 'priority', 'from', 'to']) {
       const value = params[key]
       if (value == null || value === '') continue
       if (typeof value !== 'string') throw new Error('قيم فلاتر العملاء يجب أن تكون نصية')

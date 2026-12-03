@@ -116,9 +116,6 @@ const router = createRouter({
 router.beforeEach(to => {
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const authStore = useAuthStore()
-  if (authStore.isAuthenticated && authStore.user?.mustChangePassword === true) {
-    return to.name === 'ChangePassword' || { name: 'ChangePassword', replace: true }
-  }
   if (!requiresAuth) return true
   if (!authStore.isAuthenticated) {
     return { name: 'Login', query: { redirect: to.fullPath } }

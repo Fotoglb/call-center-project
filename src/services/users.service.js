@@ -36,8 +36,8 @@ export const usersService = {
     const params = role ? { role } : {}
     return api.get(ENDPOINTS.users.options, { params })
   },
-  async create({ name, email, role }) {
-    const response = await api.post(ENDPOINTS.users.create, { name, email, role })
+  async create({ name, email, phone, role }) {
+    const response = await api.post(ENDPOINTS.users.create, { name, email, phone, role })
     if (response?.success === false) {
       throw new Error(response.message || response.error || 'تعذّر إنشاء الموظف')
     }

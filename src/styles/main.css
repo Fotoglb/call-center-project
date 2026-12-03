@@ -94,8 +94,10 @@ input[type='button'],
 input[type='submit'],
 input[type='reset'],
 ::file-selector-button {
-  cursor: pointer;
+  cursor: default !important;
 }
+
+select { cursor: default !important; }
 
 button:disabled,
 input[type='button']:disabled,
@@ -103,7 +105,7 @@ input[type='submit']:disabled,
 input[type='reset']:disabled,
 [role='button'][aria-disabled='true'],
 button[aria-disabled='true'] {
-  cursor: not-allowed;
+  cursor: default !important;
 }
 
 /* إخفاء شريط التمرير في كل الموقع مع إبقاء إمكانية التمرير شغالة */

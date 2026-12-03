@@ -21,7 +21,12 @@ export const lookupsService = {
       projectTypes,
       outcomes: callOutcomes.length ? callOutcomes : (Array.isArray(data?.statuses) ? data.statuses : []),
       callOutcomes,
-      businessTypes: Array.isArray(data?.businessTypes) ? data.businessTypes : [],
+      businessTypes: (Array.isArray(data?.businessTypes) ? data.businessTypes : []).map(item => {
+        if (typeof item === 'string') return { value: item, label: item }
+        const value = item?.value ?? item?.id ?? item?.name ?? item?.label
+        const label = item?.label ?? item?.name ?? item?.value ?? item?.id
+        return value && label ? { value: String(value), label: String(label) } : null
+      }).filter(Boolean),
       priorities: Array.isArray(data?.priorities) ? data.priorities : [],
       callStatuses: Array.isArray(data?.callStatuses) ? data.callStatuses : [],
       callDirections: Array.isArray(data?.callDirections) ? data.callDirections : [],

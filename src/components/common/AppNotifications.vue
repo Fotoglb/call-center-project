@@ -38,7 +38,7 @@
           <button
             type="button"
             aria-label="إغلاق الإشعار"
-            class="opacity-60 hover:opacity-100 transition-opacity flex-shrink-0 text-current"
+            class="opacity-60 hover:opacity-100 transition-opacity flex-shrink-0 text-current !cursor-pointer"
             @click="uiStore.removeNotification(n.id)"
           >
             ✕

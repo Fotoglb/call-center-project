@@ -7,7 +7,7 @@
       <div class="register-header mb-8">
         <button
           type="button"
-          class="register-back-button"
+          class="register-back-button !cursor-pointer"
           aria-label="العودة"
           @click="router.back()"
         >
@@ -71,7 +71,17 @@
           </div>
         </div>
 
-        <Button type="submit" size="full" class="mt-6 flex items-center justify-center gap-2">
+        <div class="space-y-1.5">
+          <Label for="phone">رقم الجوال *</Label>
+          <div class="relative">
+            <Input id="phone" v-model="form.phone" required autocomplete="tel" inputmode="tel" type="tel" maxlength="20" placeholder="أدخل رقم الجوال" class="ps-10" />
+            <span class="absolute inset-y-0 inset-s-3 flex items-center text-gray-400 pointer-events-none">
+              <PhoneCall :size="16" />
+            </span>
+          </div>
+        </div>
+
+        <Button type="submit" size="full" class="mt-6 flex items-center justify-center gap-2 !cursor-pointer">
           <span>التالي</span>
           <ArrowLeft :size="16" />
         </Button>
@@ -115,11 +125,11 @@
         </div>
 
         <div class="role-actions">
-          <Button type="submit" size="full" class="flex items-center justify-center gap-2">
+          <Button type="submit" size="full" class="flex items-center justify-center gap-2 !cursor-pointer">
             <span>التالي</span>
             <ArrowLeft :size="16" />
           </Button>
-          <Button type="button" variant="outline" size="full" :disabled="isSubmitting" class="flex items-center justify-center gap-2" @click="prevStep">
+          <Button type="button" variant="outline" size="full" :disabled="isSubmitting" class="flex items-center justify-center gap-2 !cursor-pointer" @click="prevStep">
             <ArrowRight :size="16" />
             <span>السابق</span>
           </Button>
@@ -141,6 +151,11 @@
           </div>
 
           <div class="review-row">
+            <PhoneCall :size="24" aria-hidden="true" />
+            <p><span>رقم الجوال | </span><bdi dir="ltr">{{ form.phone }}</bdi></p>
+          </div>
+
+          <div class="review-row">
             <ClipboardList :size="24" aria-hidden="true" />
             <p><span>الدور | </span>{{ roleLabel[form.role] }}</p>
           </div>
@@ -149,13 +164,13 @@
         <div class="review-actions">
           <Button
             size="full"
-            class="flex items-center justify-center gap-2"
+            class="flex items-center justify-center gap-2 !cursor-pointer"
             :disabled="isSubmitting"
             @click="handleSubmit"
           >
             {{ isSubmitting ? 'جارٍ إنشاء الحساب...' : 'إنشاء الحساب الآن' }}
           </Button>
-          <Button type="button" variant="outline" size="full" class="flex items-center justify-center gap-2" @click="prevStep">
+          <Button type="button" variant="outline" size="full" class="flex items-center justify-center gap-2 !cursor-pointer" @click="prevStep">
             <ArrowRight :size="16" />
             <span>السابق</span>
           </Button>
@@ -191,6 +206,7 @@ const headings = ['أدخل بياناتك للبدء', 'أدخل بياناتك
 const form = ref({
   fullName: '',
   email: '',
+  phone: '',
   role: '',
 })
 
@@ -220,8 +236,10 @@ function nextStep() {
 function validateDetails() {
   form.value.fullName = form.value.fullName.trim()
   form.value.email = form.value.email.trim()
+  form.value.phone = form.value.phone.trim()
   if (form.value.fullName.length < 2) formError.value = 'يرجى إدخال الاسم بالكامل'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) formError.value = 'يرجى إدخال بريد إلكتروني صحيح'
+  else if (!/^\+?[\d\s()-]{7,20}$/.test(form.value.phone)) formError.value = 'يرجى إدخال رقم جوال صحيح'
   return !formError.value
 }
 
@@ -250,6 +268,7 @@ async function handleSubmit() {
     const response = await usersService.create({
       name: form.value.fullName,
       email: form.value.email,
+      phone: form.value.phone,
       role: selectedRole.apiRole
     })
     notification.success(response?.message || 'تم إنشاء الحساب بنجاح', {

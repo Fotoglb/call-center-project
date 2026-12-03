@@ -208,7 +208,10 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="space-y-1.5">
                 <label for="businessType" class="text-xs font-medium text-gray-700">نوع النشاط</label>
-                <input id="businessType" v-model="form.businessType" type="text" class="w-full h-10 px-4 bg-white border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300" />
+                <select id="businessType" v-model="form.businessType" class="w-full h-10 px-4 bg-white border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300">
+                  <option value="">اختر نوع النشاط</option>
+                  <option v-for="type in businessTypes" :key="type.value" :value="type.value">{{ type.label }}</option>
+                </select>
               </div>
               
               <div class="space-y-1.5">
@@ -355,11 +358,13 @@
 
   const sourceOptions = ref([])
   const projectTypes = ref([])
+  const businessTypes = ref([])
 
   onMounted(async () => {
     try {
       const result = await lookupsService.get()
       projectTypes.value = result.projectTypes.map(item => item.value)
+      businessTypes.value = result.businessTypes
     } catch (error) {
       notification.error(error.message || 'تعذّر تحميل أنواع المشاريع')
     }

@@ -82,7 +82,7 @@
         </div>
 
         <!-- Submit -->
-        <Button type="submit" size="full" class="mt-2" :disabled="isSubmitting">
+        <Button type="submit" size="full" class="mt-2 !cursor-pointer" :disabled="isSubmitting">
           {{ isSubmitting ? 'جارٍ الحفظ...' : 'حفظ كلمة المرور الجديدة' }}
         </Button>
 
@@ -91,6 +91,17 @@
           <RouterLink :to="{ name: 'ForgotPassword' }" class="hover:text-gray-700 hover:underline">طلب رمز تحقق جديد</RouterLink>
         </p>
       </form>
+
+      <Button
+        v-if="auth.isAuthenticated"
+        type="button"
+        size="full"
+        class="mt-3 !cursor-pointer !h-auto !min-h-14 !flex !flex-col !gap-0.5 !rounded-xl !bg-blue-light !text-blue-dark !shadow-none hover:!bg-blue-light/70"
+        @click="router.push({ name: 'Home' })"
+      >
+        <span class="font-bold">الانتقال إلى لوحة التحكم</span>
+        <span class="text-xs font-normal text-gray-500">وتغيير كلمة المرور لاحقًا</span>
+      </Button>
 
       <!-- Login Link -->
       <p v-if="!auth.isAuthenticated" class="text-center text-sm text-gray-500 mt-6">

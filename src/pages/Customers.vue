@@ -439,12 +439,13 @@
   const pageSize = ref(10)
   const searchQuery = ref('')
 
-  const defaultFilters = { date: '', status: '', city: '', agent: '', source: '', projectType: '', isDraft: '' }
+  const defaultFilters = { date: '', status: '', city: '', agent: '', source: '', projectType: '', businessType: '', isDraft: '' }
   const activeFilters = ref({ ...defaultFilters })
 
   const meta = ref({
     sources: [],
     projectTypes: [],
+    businessTypes: [],
     cities: [],
     agents: [],
     statuses: [],
@@ -459,6 +460,7 @@
   const filters = computed(() => [
     { key: 'source', label: 'المصدر', options: meta.value.sources },
     { key: 'projectType', label: 'نوع المشروع', options: meta.value.projectTypes },
+    { key: 'businessType', label: 'نوع النشاط', options: meta.value.businessTypes },
     { key: 'agent', label: 'الموظف', options: meta.value.agents },
     { key: 'city', label: 'المدينة', options: meta.value.cities },
     { key: 'status', label: 'الحالة', options: meta.value.statuses },
@@ -486,6 +488,7 @@
       city: activeFilters.value.city || undefined,
       callStatus: activeFilters.value.status || undefined,
       projectType: activeFilters.value.projectType || undefined,
+      businessType: activeFilters.value.businessType || undefined,
       isDraft:
         activeFilters.value.isDraft === '' ? undefined : activeFilters.value.isDraft === 'true',
       ...customerDateRange(activeFilters.value.date),
@@ -561,6 +564,7 @@
       const result = await lookupsService.get()
       if (disposed) return false
       meta.value.projectTypes = result.projectTypes
+      meta.value.businessTypes = result.businessTypes
       meta.value.sources = result.sources
       meta.value.statuses = result.callStatuses
       return true
@@ -575,7 +579,7 @@
   const loadedFilters = new Set()
   const pendingFilters = new Map()
   function filterGroup(key) {
-    if (['source', 'projectType', 'status'].includes(key)) return 'lookups'
+    if (['source', 'projectType', 'businessType', 'status'].includes(key)) return 'lookups'
     if (key === 'agent' && permissions.can('employees.manage')) return 'employees'
     return ''
   }

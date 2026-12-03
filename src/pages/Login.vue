@@ -73,7 +73,7 @@
           </label>
           <button
             type="button"
-            class="text-gray-500 hover:text-gray-800 hover:underline cursor-pointer"
+            class="text-gray-500 hover:text-gray-800 hover:underline !cursor-pointer"
             @click="router.push({ name: 'ForgotPassword' })"
           >
             نسيت كلمة المرور؟
@@ -81,7 +81,7 @@
         </div>
 
         <!-- Login Button -->
-        <Button type="submit" size="full" class="mt-2" :disabled="isSubmitting">
+        <Button type="submit" size="full" class="mt-2 !cursor-pointer" :disabled="isSubmitting">
           {{ isSubmitting ? 'جارٍ تسجيل الدخول...' : 'تسجيل الدخول' }}
         </Button>
       </form>

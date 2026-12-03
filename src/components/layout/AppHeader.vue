@@ -64,11 +64,11 @@
     <div class="order-2 flex items-center gap-2 shrink-0 lg:order-2">
       <div ref="notificationsRef" class="relative">
       <button
-        class="relative p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+        class="relative p-2 text-black hover:text-black hover:bg-gray-100 rounded-lg transition-colors !cursor-pointer"
         aria-label="الإشعارات"
         @click="toggleNotifications"
       >
-        <Bell :size="18" />
+        <Bell :size="19" fill="currentColor" stroke-width="1.5" />
         <span v-if="unreadCount > 0" class="absolute top-1.5 inset-e-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
       </button>
       <div v-if="notificationsOpen" class="absolute inset-e-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-2 shadow-lg" dir="rtl">
@@ -83,7 +83,7 @@
       </div>
       <div ref="userMenuRef" class="relative">
         <button
-          class="flex items-center gap-2.5 hover:bg-gray-50 rounded-xl px-2 py-1.5 transition-colors cursor-pointer group"
+          class="flex items-center gap-2.5 hover:bg-gray-50 rounded-xl px-2 py-1.5 transition-colors !cursor-pointer group"
           @click="isUserMenuOpen = !isUserMenuOpen"
         >
           <div
@@ -105,7 +105,7 @@
           class="absolute inset-e-0 top-full z-30 mt-2 w-48 rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg"
         >
           <button
-            class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-500 hover:bg-red-50 cursor-pointer transition-colors"
+            class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-500 hover:bg-red-50 !cursor-pointer transition-colors"
             @click="handleLogout"
             :disabled="authStore.isLoggingOut"
             :aria-busy="authStore.isLoggingOut"
