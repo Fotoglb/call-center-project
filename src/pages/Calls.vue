@@ -247,11 +247,12 @@
               <!-- Tab Content -->
               <div class="p-6">
                 <!-- Contact History Tab -->
-                <div v-if="activeTab === 'history'" class="space-y-3">
+                <div v-if="activeTab === 'history'" class="conversation-history space-y-3">
                   <div class="flex items-center justify-between gap-3 mb-3">
                     <p class="text-base font-medium text-gray-900">سجل المحادثات</p>
                     <span v-if="!historyLoading && !historyError" class="text-sm text-gray-400">{{ historyTotal ?? '—' }} تفاعلات</span>
                   </div>
+                  <div class="conversation-history-scroll">
                   <p v-if="historyLoading" class="text-sm text-gray-500">جارٍ تحميل سجل المكالمات...</p>
                   <div v-else-if="historyError" role="alert" class="text-sm text-red-500">
                     <p>{{ historyError }}</p>
@@ -297,6 +298,7 @@
                         </div>
                       </div>
                     </div>
+                  </div>
                   </div>
                 </div>
 
@@ -1078,8 +1080,10 @@ button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:dis
 .customer-summary { font-size: 14px; font-weight: 400; color: #737373; line-height: 1.7; }
 .queue-entry { min-height: 132px; }
 .history-entry { min-height: 104px; }
+.conversation-history { display: flex; flex-direction: column; height: 480px; min-height: 0; }
+.conversation-history-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 @media (max-width: 1280px) { .history-meta { flex-direction: column; align-items: flex-end; white-space: normal; } }
-.call-queue { overflow: hidden; height: clamp(480px, 82vh, 840px); align-self: start; }
+.call-queue { overflow: hidden; height: clamp(620px, 90vh, 1000px); align-self: start; }
 @media (min-width: 1024px) {
   .calls-columns { align-items: start; }
 }
