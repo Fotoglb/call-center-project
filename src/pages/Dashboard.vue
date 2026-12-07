@@ -422,12 +422,10 @@
       },
       y: {
         min: 0,
-        suggestedMax: 30,
         beginAtZero: true,
-        grace: '20%',
         grid: { display: true, color: '#ECEEF2', lineWidth: 1, drawTicks: false },
         border: { display: false },
-        ticks: { stepSize: 10, precision: 0, font: { size: 11 }, color: '#9CA3AF' }
+        ticks: { maxTicksLimit: 5, precision: 0, font: { size: 11 }, color: '#9CA3AF' }
       }
     }
   }

@@ -571,35 +571,35 @@
               <td class="px-4 py-3">
                 <div class="flex items-center gap-2">
                   <span class="whitespace-nowrap font-medium text-gray-800">
-                    {{ employee.name }}
+                    {{ employee.name ?? '—' }}
                   </span>
                 </div>
               </td>
 
               <td class="px-4 py-3 text-gray-600 tabular-nums">
-                {{ employee.calls ?? '' }}
+                {{ employee.calls ?? '—' }}
               </td>
 
               <td class="px-4 py-3 text-gray-600 tabular-nums">
-                {{ employee.newCustomers ?? '' }}
+                {{ employee.newCustomers ?? '—' }}
               </td>
 
               <td class="px-4 py-3 text-gray-600 tabular-nums">
-                {{ employee.conversions ?? '' }}
+                {{ employee.conversions ?? '—' }}
               </td>
 
               <td class="px-4 py-3 text-gray-600 tabular-nums">
-                {{ employee.conversionRate == null ? '' : `${employee.conversionRate}%` }}
+                {{ employee.conversionRate ?? '—' }}
               </td>
 
-              <td class="px-4 py-3 text-gray-600 tabular-nums">{{ employee.visits ?? '' }}</td>
+              <td class="px-4 py-3 text-gray-600 tabular-nums">{{ employee.visits ?? '—' }}</td>
               <td class="px-4 py-3 text-gray-600 tabular-nums">
-                {{ employee.visitSuccessRate == null ? '' : `${employee.visitSuccessRate}%` }}
+                {{ employee.visitSuccessRate ?? '—' }}
               </td>
-              <td class="px-4 py-3 text-gray-600 tabular-nums">{{ employee.score ?? '' }}</td>
+              <td class="px-4 py-3 text-gray-600 tabular-nums">{{ employee.score ?? '—' }}</td>
               <td class="px-4 py-3">
                 <span
-                  v-if="employee.performance"
+                  v-if="employee.performance != null"
                   class="inline-flex whitespace-nowrap rounded-md px-3 py-1.5"
                   :class="performanceClass(employee.performance)"
                   >{{ employee.performance }}</span
@@ -643,6 +643,7 @@
   import { useAuthStore } from '@/stores/auth.store'
   const permissions = useAuthStore()
   import { useEmployees } from '@/composables/useEmployees'
+  import { usersService } from '@/services/users.service'
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
   import { lookupsService } from '@/services/lookups.service'
 
@@ -1233,16 +1234,29 @@
 
   const employeePerformance = ref([])
   const currentEmployeePerformance = ref([])
+  const allReportEmployees = ref([])
   const currentEmployeeLoading = ref(false)
   const currentEmployeeError = ref('')
-  const reportEmployeeOptions = computed(() => [
-    ...new Map(
-      [...employeePerformance.value, ...currentEmployeePerformance.value].map(employee => [
-        employee.id,
-        employee
-      ])
-    ).values()
-  ])
+  const reportEmployeeOptions = computed(() => allReportEmployees.value)
+  async function loadAllReportEmployees() {
+    const employees = []
+    const seen = new Set()
+    for (let page = 1; ; page++) {
+      const response = await usersService.list({ page, limit: 100 })
+      const body = response?.data ?? response
+      const rows = Array.isArray(body) ? body : body?.items ?? body?.users ?? body?.rows
+      if (!Array.isArray(rows)) throw new Error('تعذّر قراءة قائمة الموظفين')
+      for (const row of rows) {
+        const id = row.id ?? row._id
+        if (!id || seen.has(id)) continue
+        seen.add(id)
+        employees.push({ id, name: row.name ?? row.fullName ?? row.email ?? String(id) })
+      }
+      const total = Number(body?.total ?? response?.meta?.total ?? body?.meta?.total)
+      if (!rows.length || (Number.isFinite(total) ? employees.length >= total : rows.length < 100)) break
+    }
+    allReportEmployees.value = employees
+  }
   const currentEmployeeRows = computed(() =>
     currentEmployeePerformance.value.filter(
       employee => !agentFilter.value || employee.id === agentFilter.value
@@ -1356,7 +1370,7 @@
         currentEmployeePerformance,
         async () => {
           try {
-            return await reportsService.getEmployeePerformance()
+            return await reportsService.getEmployeePerformance(params)
           } finally {
             if (request === reportRequest) currentEmployeeLoading.value = false
           }
@@ -1471,7 +1485,12 @@
     }
   }
 
-  onMounted(loadReportData)
+  onMounted(() => {
+    loadReportData()
+    loadAllReportEmployees().catch(error => {
+      notification.error(error.message || 'تعذّر تحميل جميع الموظفين')
+    })
+  })
 
   function performanceClass(performance) {
     const classes = {
