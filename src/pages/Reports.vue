@@ -372,38 +372,6 @@
             <p class="mt-1 text-xs text-slate-400">المكالمات والعملاء الجدد والتحويلات</p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-4 text-xs text-gray-500" dir="ltr">
-            <button
-              type="button"
-              class="flex items-center gap-2 cursor-pointer"
-              dir="rtl"
-              :aria-pressed="employeeMetric === 'calls'"
-              @click="employeeMetric = 'calls'"
-            >
-              <span class="h-2 w-2 rounded-full bg-indigo-500"></span>
-              المكالمات
-            </button>
-            <button
-              type="button"
-              class="flex items-center gap-2 cursor-pointer"
-              dir="rtl"
-              :aria-pressed="employeeMetric === 'newCustomers'"
-              @click="employeeMetric = 'newCustomers'"
-            >
-              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-              عملاء جدد
-            </button>
-            <button
-              type="button"
-              class="flex items-center gap-2 cursor-pointer"
-              dir="rtl"
-              :aria-pressed="employeeMetric === 'conversions'"
-              @click="employeeMetric = 'conversions'"
-            >
-              <span class="h-2 w-2 rounded-full bg-amber-400"></span>
-              التحويلات
-            </button>
-          </div>
         </div>
 
         <div class="employee-ring chart-container relative mx-auto shrink-0" dir="ltr">
