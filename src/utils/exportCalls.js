@@ -1,4 +1,6 @@
 const headers = ['اسم العميل', 'رقم الجوال', 'الموظف المسؤول', 'نوع المشروع', 'موعد الاتصال القادم', 'آخر تواصل', 'مدة المكالمة (ثانية)', 'الحالة', 'ملاحظات']
+import { mountExportSurface, revealExportClone } from './exportSurface'
+
 const asText = value => value == null ? '' : String(value)
 
 function filterSummary(filters = {}) {
@@ -56,7 +58,8 @@ export async function exportCallsPdf(rows, options = {}) {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')])
   await document.fonts?.ready
   const meta = exportMeta(options); const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true })
-  const container = document.createElement('div'); container.dir = 'rtl'; container.style.cssText = 'position:absolute;left:-20000px;top:0;width:1450px;background:#fff;color:#111827;padding:24px;font-family:Tajawal,Arial,sans-serif;'; document.body.appendChild(container)
+  const container = document.createElement('div'); container.dir = 'rtl'; container.style.cssText = 'width:1450px;background:#fff;color:#111827;padding:24px;font-family:Tajawal,Arial,sans-serif;'
+  const removeSurface = mountExportSurface(container)
   const rowsPerPage = 10; const pageCount = Math.max(1, Math.ceil(rows.length / rowsPerPage))
   try {
     for (let page = 0; page < pageCount; page++) {
@@ -68,9 +71,9 @@ export async function exportCallsPdf(rows, options = {}) {
       const colgroup = document.createElement('colgroup'); ['13%','11%','13%','12%','13%','12%','8%','8%','20%'].forEach(width => { const col = document.createElement('col'); col.style.width = width; colgroup.appendChild(col) }); table.appendChild(colgroup)
       const thead = document.createElement('thead'); const heading = document.createElement('tr'); headers.forEach(label => { const cell = document.createElement('th'); cell.textContent = label; cell.style.cssText = 'border:1px solid #d1d5db;padding:9px 6px;background:#374151;color:#fff;text-align:right;vertical-align:middle;'; heading.appendChild(cell) }); thead.appendChild(heading); table.appendChild(thead)
       const tbody = document.createElement('tbody'); rows.slice(page * rowsPerPage, (page + 1) * rowsPerPage).forEach(row => { const tr = document.createElement('tr'); row.forEach((value, index) => { const cell = document.createElement('td'); cell.textContent = asText(value); cell.style.cssText = 'border:1px solid #e5e7eb;padding:8px 6px;vertical-align:top;overflow-wrap:anywhere;white-space:normal;text-align:right;'; if (index === 1 || index === 6) cell.dir = 'ltr'; if (index === 7) { const [background, color] = statusStyle(value); cell.style.background = background; cell.style.color = color; cell.style.fontWeight = '600' }; tr.appendChild(cell) }); tbody.appendChild(tr) }); table.appendChild(tbody); container.appendChild(table)
-      const canvas = await html2canvas(container, { scale: 1.5, backgroundColor: '#ffffff', windowWidth: 1500 }); const ratio = Math.min(277 / canvas.width, 177 / canvas.height)
+      const canvas = await html2canvas(container, { scale: 1.5, backgroundColor: '#ffffff', windowWidth: 1500, onclone: revealExportClone }); const ratio = Math.min(277 / canvas.width, 177 / canvas.height)
       if (page) pdf.addPage(); pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 10, 10, canvas.width * ratio, canvas.height * ratio); pdf.setFontSize(9); pdf.setTextColor(75, 85, 99); pdf.text(`${page + 1} / ${pageCount}`, 148, 202, { align: 'center' }); canvas.width = canvas.height = 0
     }
     return pdf.output('blob')
-  } finally { container.remove() }
+  } finally { removeSurface() }
 }

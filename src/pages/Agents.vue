@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="call-history space-y-5" dir="rtl">
     <!-- Page Header -->
     <div class="md:flex md:space-y-0 space-y-3 items-start justify-between">
@@ -117,7 +117,7 @@
           <button
             :disabled="isExporting || isLoading || !!loadError || !allCalls.length"
             @click="openExportDialog('excel')"
-            class="flex items-center gap-1.5 text-xs text-gray-600 border border-gray-200 rounded-lg px-3 py-2 hover:bg-white cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="flex w-32 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-xs text-gray-600 border border-gray-200 rounded-lg px-3 py-2 hover:bg-white cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <FileSpreadsheet :size="14" />
             {{ isExporting ? 'جارٍ التجهيز...' : 'Excel' }}
@@ -125,7 +125,7 @@
           <button
             :disabled="isExporting || isLoading || !!loadError || !allCalls.length"
             @click="openExportDialog('pdf')"
-            class="flex items-center gap-1.5 text-xs text-gray-600 border border-gray-200 rounded-lg px-3 py-2 hover:bg-white cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="flex w-32 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-xs text-gray-600 border border-gray-200 rounded-lg px-3 py-2 hover:bg-white cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <FileText :size="14" />
             {{ isExporting ? 'جارٍ التجهيز...' : 'PDF' }}
