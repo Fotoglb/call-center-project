@@ -29,17 +29,16 @@
       <div v-stable-table class="overflow-x-auto">
         <table class="w-full text-start text-sm">
           <thead class="border-b border-gray-100 text-xs text-gray-500">
-            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'المسمى الوظيفي', 'كلمة المرور', 'الإجراءات']" :key="label" class="p-4 text-start font-medium">{{ label }}</th></tr>
+            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'المسمى الوظيفي', 'الإجراءات']" :key="label" class="p-4 text-start font-medium">{{ label }}</th></tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
-            <tr v-if="loading"><td colspan="5" class="p-10 text-center text-gray-400">جارٍ تحميل الموظفين...</td></tr>
-            <tr v-else-if="error"><td colspan="5" class="p-8 text-center"><p role="alert" class="text-red-500">{{ error }}</p><button class="mt-3 text-blue" @click="loadEmployees">إعادة المحاولة</button></td></tr>
-            <tr v-else-if="!employees.length"><td colspan="5" class="p-10 text-center text-gray-400">لا توجد بيانات</td></tr>
+            <tr v-if="loading"><td colspan="4" class="p-10 text-center text-gray-400">جارٍ تحميل الموظفين...</td></tr>
+            <tr v-else-if="error"><td colspan="4" class="p-8 text-center"><p role="alert" class="text-red-500">{{ error }}</p><button class="mt-3 text-blue" @click="loadEmployees">إعادة المحاولة</button></td></tr>
+            <tr v-else-if="!employees.length"><td colspan="4" class="p-10 text-center text-gray-400">لا توجد بيانات</td></tr>
             <tr v-for="(user, index) in employees" v-else :key="user.id ?? user._id ?? index" class="hover:bg-gray-50">
               <td class="p-4 font-medium">{{ user.name || '—' }}</td>
               <td class="p-4 text-gray-500"><bdi>{{ user.email || '—' }}</bdi></td>
               <td class="p-4 text-gray-600">{{ roleLabel(user.role) }}</td>
-              <td class="p-4 text-xs text-gray-400">غير متاحة</td>
               <td class="p-4"><div class="flex items-center gap-3">
                 <RouterLink :to="{ name: 'EditUser', params: { id: user.id ?? user._id } }" class="text-blue transition-colors hover:text-blue-dark" title="تعديل" aria-label="تعديل المستخدم"><Pencil :size="14" /></RouterLink>
                 <button type="button" :disabled="deletingId !== null" class="user-delete-button text-red transition-colors hover:text-red-dark disabled:opacity-50" :title="deletingId === (user.id ?? user._id) ? 'جارٍ الحذف...' : 'حذف'" aria-label="حذف المستخدم" @click="confirmUser = user"><Trash2 :size="14" /></button>

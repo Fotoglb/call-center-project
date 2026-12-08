@@ -18,7 +18,7 @@
           <button
             type="button"
             :disabled="loading"
-            class="flex-1 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg py-2.5 hover:bg-gray-50 cursor-pointer transition-colors disabled:opacity-50"
+            class="flex-1 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg py-2.5 hover:bg-gray-50 !cursor-pointer transition-colors disabled:!cursor-not-allowed disabled:opacity-50"
             @click="onCancel"
           >
             {{ cancelText }}
@@ -26,7 +26,7 @@
           <button
             type="button"
             :disabled="loading"
-            class="flex-1 text-xs font-medium text-white bg-red-500 rounded-lg py-2.5 hover:bg-red-600 cursor-pointer transition-colors disabled:opacity-50"
+            class="flex-1 text-xs font-medium text-white bg-red-500 rounded-lg py-2.5 hover:bg-red-600 !cursor-pointer transition-colors disabled:!cursor-not-allowed disabled:opacity-50"
             @click="onConfirm"
           >
             {{ confirmText }}
@@ -52,8 +52,8 @@
   const emit = defineEmits(['update:modelValue', 'confirm', 'cancel'])
 
   function onConfirm() {
-    emit('update:modelValue', false)
     emit('confirm')
+    emit('update:modelValue', false)
   }
 
   function onCancel() {
