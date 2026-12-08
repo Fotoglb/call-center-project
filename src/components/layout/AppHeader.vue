@@ -62,6 +62,7 @@
     <div class="order-2 flex items-center gap-2 shrink-0 lg:order-2">
       <div ref="notificationsRef" class="relative">
       <button
+        ref="notificationButtonRef"
         class="relative p-2 text-black hover:text-black hover:bg-gray-100 rounded-lg transition-colors !cursor-pointer"
         aria-label="الإشعارات"
         @click="toggleNotifications"
@@ -69,7 +70,7 @@
         <Bell :size="19" fill="currentColor" stroke-width="1.5" />
         <span v-if="unreadCount > 0" class="absolute top-1.5 inset-e-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
       </button>
-      <div v-if="notificationsOpen" class="fixed inset-x-4 top-20 z-40 max-h-[calc(100dvh-6rem)] overflow-y-auto sm:absolute sm:inset-x-auto sm:inset-e-0 sm:top-full sm:mt-2 sm:w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-2 shadow-lg" dir="rtl">
+      <div v-if="notificationsOpen" :style="notificationPanelStyle" class="fixed z-40 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg" dir="rtl">
         <div class="flex items-center justify-between px-2 py-2 border-b border-gray-100"><span class="text-sm font-semibold">الإشعارات ({{ unreadCount ?? '—' }})</span><button type="button" class="text-xs text-blue" :disabled="markingAll || loadingNotifications || !unreadCount" @click="markAllRead">تحديد الكل كمقروء</button></div>
         <p v-if="loadingNotifications" class="p-6 text-center text-xs text-gray-400">جارٍ تحميل الإشعارات...</p>
         <p v-else-if="notificationError" role="alert" class="p-6 text-center text-xs text-red-500">{{ notificationError }}</p>
@@ -118,7 +119,7 @@
 </template>
 
 <script setup>
-  import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+  import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { Bell, ChevronDown, LogOut, Search } from '@lucide/vue'
   import { useAuthStore } from '@/stores/auth.store'
@@ -136,6 +137,8 @@
   const userMenuRef = ref(null)
   const isUserMenuOpen = ref(false)
   const notificationsRef = ref(null)
+  const notificationButtonRef = ref(null)
+  const notificationPanelStyle = ref({})
   const notificationsOpen = ref(false)
   const notifications = ref([])
   const unreadCount = ref(null)
@@ -158,7 +161,24 @@
       loadingNotifications.value = false
     }
   }
-  async function toggleNotifications() { notificationsOpen.value = !notificationsOpen.value }
+  function positionNotifications() {
+    const button = notificationButtonRef.value
+    if (!button) return
+    const rect = button.getBoundingClientRect()
+    const width = Math.min(320, window.innerWidth - 32)
+    const preferredLeft = window.innerWidth >= 1000
+      ? rect.left
+      : rect.left + rect.width / 2 - width / 2
+    const left = Math.max(16, Math.min(preferredLeft, window.innerWidth - width - 16))
+    notificationPanelStyle.value = { left: `${left}px`, top: `${rect.bottom + 8}px` }
+  }
+  async function toggleNotifications() {
+    notificationsOpen.value = !notificationsOpen.value
+    if (notificationsOpen.value) {
+      await nextTick()
+      positionNotifications()
+    }
+  }
   async function markRead(item) {
     if (item.isRead || loadingNotifications.value) return
     try {
@@ -237,6 +257,7 @@
 
   onMounted(() => {
     document.addEventListener('click', handleClickOutside)
+    window.addEventListener('resize', positionNotifications)
   })
 
   watch(() => router.currentRoute.value.name, routeName => {
@@ -245,5 +266,6 @@
 
   onUnmounted(() => {
     document.removeEventListener('click', handleClickOutside)
+    window.removeEventListener('resize', positionNotifications)
   })
 </script>
