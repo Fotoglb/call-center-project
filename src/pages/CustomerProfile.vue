@@ -48,13 +48,15 @@
           تعديل
         </button>
         <button
-          v-if="permissions.can('callCenter.logCall')"
+          v-if="permissions.can('customers.viewEdit')"
+          type="button"
           class="flex items-center gap-1.5 text-xs font-semibold text-white bg-blue rounded-lg px-3 py-2 hover:bg-blue-dark !cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          :disabled="isDialing"
-          @click="startCall"
+          :disabled="isCompletingVisit || !visitToComplete"
+          :title="visitToComplete ? '' : 'لا توجد زيارة مجدولة غير مكتملة'"
+          @click="completeVisit"
         >
-          <PhoneCall :size="14" />
-          {{ isDialing ? 'جارٍ بدء الاتصال...' : 'الاتصال الآن' }}
+          <MapPin :size="14" />
+          {{ isCompletingVisit ? 'جارٍ تسجيل الزيارة...' : 'تمت الزيارة' }}
         </button>
       </div>
     </div>
@@ -347,7 +349,6 @@
   import {
     ArrowRight,
     Pencil,
-    PhoneCall,
     MessageSquare,
     Phone,
     Mail,
@@ -365,11 +366,10 @@
   import { customersService } from '@/services/customers.service'
   import { mapCustomerProfile, mapCustomerNote } from '@/utils/customerProfile'
   import { useNotification } from '@/composables/useNotification'
-  import { useCallDial } from '@/composables/useCallDial'
 
   const route = useRoute()
   const router = useRouter()
-  const { isDialing, startCall } = useCallDial(() => String(route.params.id ?? ''))
+  const isCompletingVisit = ref(false)
 
 
   const isLoading = ref(true)
@@ -395,8 +395,26 @@
   const activeActivityTab = ref('timeline')
   const newActivityNote = ref('')
   const activityLog = ref({ timeline: [], calls: [], visits: [], documents: [] })
+  const visitToComplete = computed(() => activityLog.value.visits.find(visit =>
+    visit.visitId && !['done', 'completed', 'cancelled', 'canceled'].includes(String(visit.visitStatus).toLowerCase())
+  ))
   const savingActivity = ref(false)
   const notification = useNotification()
+  async function completeVisit() {
+    if (isCompletingVisit.value || !permissions.can('customers.viewEdit')) return
+    isCompletingVisit.value = true
+    try {
+      if (!visitToComplete.value) return
+      const response = await customersService.completeVisit(String(visitToComplete.value.visitId))
+      notification.success(response?.message || 'تم تسجيل الزيارة بنجاح')
+      await loadCustomer()
+      activeActivityTab.value = 'visits'
+    } catch (error) {
+      notification.error(error?.message || 'تعذّر تسجيل الزيارة')
+    } finally {
+      isCompletingVisit.value = false
+    }
+  }
   watch(() => route.params.id, () => {
     newActivityNote.value = ''
   })

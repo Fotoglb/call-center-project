@@ -10,7 +10,7 @@ export function canAccess(session, permission) {
 
 export function canVisit(session, path) {
   path = path.split('?')[0].replace(/\/$/, '') || '/'
-  if (path === '/users') return canAccess(session, 'employees.manage')
+  if (path === '/users' || /^\/users\/[^/]+\/edit$/.test(path)) return canAccess(session, 'employees.manage')
   const screen = path === '/' ? 'dashboard'
     : path === '/auth/register' || path === '/employees/create' ? 'addEmployee'
       : path === '/reports' || path === '/employees' ? 'reports'

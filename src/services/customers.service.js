@@ -136,6 +136,13 @@ export const customersService = {
     return response
   },
 
+  async completeVisit(id) {
+    if (typeof id !== 'string' || !id.trim()) throw new Error('معرّف الزيارة مطلوب')
+    const response = await api.patch(ENDPOINTS.visits.update(id.trim()), { status: 'completed' })
+    if (response?.success === false) throw new Error(response.message || response.error || 'تعذّر تسجيل إتمام الزيارة')
+    return response
+  },
+
   async remove(id) {
     if (typeof id !== 'string' || !id.trim()) throw new Error('معرّف العميل مطلوب')
     return api.delete(ENDPOINTS.customers.remove(id.trim()))

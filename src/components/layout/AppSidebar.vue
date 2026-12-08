@@ -81,7 +81,7 @@
     { label: 'مركز الاتصال', path: '/calls/history', icon: PhoneIncoming, permission: 'callCenter.queue' },
     { label: 'سجل المكالمات', path: '/calls', icon: PhoneCall, permission: 'callCenter.queue' },
     { label: 'التقارير', path: '/reports', icon: BarChart2, permission: 'reports.daily' },
-    { label: 'المستخدمون', path: '/users', icon: Users, permission: 'employees.manage' },
+    { label: 'الموظفون', path: '/users', icon: Users, permission: 'employees.manage' },
     { label: 'إضافة موظف', path: '/auth/register', icon: MessageCircleQuestionMark, permission: 'employees.register' },
     { label: 'الإعدادات', path: '/settings', icon: Settings },
     { label: 'المساعدة', path: '/help', icon: HelpCircle, disabled: true }

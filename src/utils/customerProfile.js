@@ -17,6 +17,7 @@ function entryView(record, category, index, at) {
   }
   return {
     id: record.id ?? record._id ?? `${category}-${index}`,
+    visitId: category === 'visits' ? record.id ?? record._id ?? null : null,
     category,
     visitStatus: category === 'visits' ? record.status ?? '' : '',
     visitTitle: category === 'visits' ? record.title ?? '' : '',

@@ -7,7 +7,9 @@
 export const ENDPOINTS = {
   users: {
     resetPassword: userId => `/users/${encodeURIComponent(userId)}/reset-password`,
+    detail: userId => `/users/${encodeURIComponent(userId)}`,
     update: userId => `/users/${encodeURIComponent(userId)}`,
+    remove: userId => `/users/${encodeURIComponent(userId)}`,
     list: '/users',
     options: '/users/options',
     create: '/users'
@@ -38,6 +40,10 @@ export const ENDPOINTS = {
     teamPerformance: '/dashboard/team-performance',
     activities: '/dashboard/activities',
     upcomingVisits: '/visits/upcoming'
+  },
+
+  visits: {
+    update: visitId => `/visits/${encodeURIComponent(visitId)}`
   },
 
   calls: {

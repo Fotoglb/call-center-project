@@ -17,14 +17,16 @@
         <div class="flex items-center gap-3 mt-6">
           <button
             type="button"
-            class="flex-1 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg py-2.5 hover:bg-gray-50 cursor-pointer transition-colors"
+            :disabled="loading"
+            class="flex-1 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg py-2.5 hover:bg-gray-50 cursor-pointer transition-colors disabled:opacity-50"
             @click="onCancel"
           >
             {{ cancelText }}
           </button>
           <button
             type="button"
-            class="flex-1 text-xs font-medium text-white bg-red-500 rounded-lg py-2.5 hover:bg-red-600 cursor-pointer transition-colors"
+            :disabled="loading"
+            class="flex-1 text-xs font-medium text-white bg-red-500 rounded-lg py-2.5 hover:bg-red-600 cursor-pointer transition-colors disabled:opacity-50"
             @click="onConfirm"
           >
             {{ confirmText }}
@@ -40,6 +42,7 @@
 
   defineProps({
     modelValue: { type: Boolean, default: false },
+    loading: { type: Boolean, default: false },
     title: { type: String, default: 'تأكيد الحذف' },
     message: { type: String, default: 'هل أنت متأكد من هذا الإجراء؟' },
     confirmText: { type: String, default: 'حذف' },

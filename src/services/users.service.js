@@ -2,6 +2,22 @@ import api from './api'
 import { ENDPOINTS } from './endpoints'
 
 export const usersService = {
+  async getById(userId) {
+    if (typeof userId !== 'string' || !userId.trim()) throw new Error('معرّف المستخدم غير متوفر')
+    return api.get(ENDPOINTS.users.detail(userId.trim()))
+  },
+  async update(userId, payload) {
+    if (typeof userId !== 'string' || !userId.trim()) throw new Error('معرّف المستخدم غير متوفر')
+    const response = await api.patch(ENDPOINTS.users.update(userId.trim()), payload)
+    if (response?.success === false) throw new Error(response.message || response.error || 'تعذّر تعديل المستخدم')
+    return response
+  },
+  async remove(userId) {
+    if (typeof userId !== 'string' || !userId.trim()) throw new Error('معرّف المستخدم غير متوفر')
+    const response = await api.delete(ENDPOINTS.users.remove(userId.trim()))
+    if (response?.success === false) throw new Error(response.message || response.error || 'تعذّر حذف المستخدم')
+    return response
+  },
   async resetPassword(userId) {
     if (typeof userId !== 'string' || !userId.trim()) {
       throw new Error('معرّف الموظف غير متوفر')

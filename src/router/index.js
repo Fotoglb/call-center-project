@@ -38,6 +38,11 @@ const routes = [
         component: () => import('@/pages/Users.vue')
       },
       {
+        path: 'users/:id/edit',
+        name: 'EditUser',
+        component: () => import('@/pages/EditUser.vue')
+      },
+      {
         path: 'employees',
         name: 'Employees',
         redirect: { name: 'Reports' }
