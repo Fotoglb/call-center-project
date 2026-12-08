@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-5" dir="rtl">
-    <div class="flex items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-gray-900">الموظفون</h1>
         <p class="mt-1 text-xs text-gray-400">عرض الموظفين وبيانات حساباتهم</p>
@@ -9,7 +9,7 @@
     </div>
 
     <form class="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-5" @submit.prevent="applyFilters">
-      <label class="min-w-52 flex-1 space-y-2 text-xs text-gray-600">
+      <label class="w-full min-w-0 sm:min-w-52 flex-1 space-y-2 text-xs text-gray-600">
         <span class="block">البحث بالاسم أو البريد الإلكتروني</span>
         <input v-model="filters.q" type="search" placeholder="اكتب الاسم أو البريد الإلكتروني" class="w-full rounded-lg border border-gray-200 p-2.5" />
       </label>
@@ -48,7 +48,7 @@
           </tbody>
         </table>
       </div>
-      <div class="flex items-center justify-between border-t border-gray-100 p-4 text-xs">
+      <div class="flex flex-wrap gap-3 items-center justify-between border-t border-gray-100 p-4 text-xs">
         <span>الصفحة {{ page }}</span>
         <div class="flex gap-3">
           <button :disabled="loading || page <= 1" class="rounded-lg border px-4 py-2 disabled:opacity-40" @click="changePage(-1)">السابق</button>

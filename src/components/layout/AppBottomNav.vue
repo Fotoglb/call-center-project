@@ -3,7 +3,7 @@
     <!-- More sheet -->
     <div
       v-if="showMore"
-      class="fixed sm:inset-x-2 inset-x-0 bottom-18 z-20 space-y-0.5 rounded-t-2xl border-x-0 sm:flex border-t border-b-0 border-accent/20 bg-primary p-2 shadow-lg"
+      class="fixed sm:inset-x-2 inset-x-0 bottom-18 z-20 max-h-[calc(100dvh-6rem)] overflow-y-auto space-y-0.5 rounded-t-2xl border-x-0 sm:flex sm:flex-wrap border-t border-b-0 border-accent/20 bg-primary p-2 shadow-lg"
     >
       <RouterLink
         v-for="item in overflowItems"

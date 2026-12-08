@@ -21,7 +21,7 @@
     <!-- Main Content -->
     <div class="customer-columns grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Form — col-span-2 -->
-      <div class="col-span-2 space-y-5">
+      <div class="min-w-0 lg:col-span-2 space-y-5">
         <div class="customer-form-card bg-white rounded-2xl p-6">
           <h2 class="text-sm font-semibold text-gray-900">معلومات العميل</h2>
           <p class="text-xs text-gray-500 mt-1 mb-6">جميع الحقول التي تحمل علامة <span class="text-red-500">*</span> مطلوبة.</p>

@@ -178,15 +178,15 @@
             <div class="p-6 shrink-0">
               <div class="flex items-start justify-between flex-wrap gap-3">
                 <!-- Info -->
-                <div class="flex items-center gap-4">
+                <div class="flex min-w-0 max-w-full items-center gap-4">
                   <div
                     class="w-16 h-16 rounded-xl border border-blue bg-blue-light flex items-center justify-center text-xl font-bold text-blue shrink-0"
                   >
                     {{ selectedCall.name.charAt(0) }}
                   </div>
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <h2 class="text-xl font-bold text-gray-700">{{ selectedCall.name }}</h2>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h2 class="break-words text-xl font-bold text-gray-700">{{ selectedCall.name }}</h2>
                       <span
                         class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-medium"
                         :class="callStatusClass(selectedCall.status)"

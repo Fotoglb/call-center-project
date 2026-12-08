@@ -69,7 +69,7 @@
         <Bell :size="19" fill="currentColor" stroke-width="1.5" />
         <span v-if="unreadCount > 0" class="absolute top-1.5 inset-e-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
       </button>
-      <div v-if="notificationsOpen" class="absolute inset-e-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-2 shadow-lg" dir="rtl">
+      <div v-if="notificationsOpen" class="fixed inset-x-4 top-20 z-40 max-h-[calc(100dvh-6rem)] overflow-y-auto sm:absolute sm:inset-x-auto sm:inset-e-0 sm:top-full sm:mt-2 sm:w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-2 shadow-lg" dir="rtl">
         <div class="flex items-center justify-between px-2 py-2 border-b border-gray-100"><span class="text-sm font-semibold">الإشعارات ({{ unreadCount ?? '—' }})</span><button type="button" class="text-xs text-blue" :disabled="markingAll || loadingNotifications || !unreadCount" @click="markAllRead">تحديد الكل كمقروء</button></div>
         <p v-if="loadingNotifications" class="p-6 text-center text-xs text-gray-400">جارٍ تحميل الإشعارات...</p>
         <p v-else-if="notificationError" role="alert" class="p-6 text-center text-xs text-red-500">{{ notificationError }}</p>
@@ -90,7 +90,7 @@
             <img v-if="userAvatar" :src="userAvatar" class="w-full h-full object-cover" alt="" />
             <span v-else>{{ userInitial }}</span>
           </div>
-          <div class="text-end leading-tight">
+          <div class="hidden sm:block max-w-40 truncate text-end leading-tight">
             <p class="text-sm font-semibold text-gray-900">{{ userName }}</p>
             <p class="text-xs text-gray-400">{{ userRole }}</p>
           </div>

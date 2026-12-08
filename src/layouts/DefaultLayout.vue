@@ -1,5 +1,5 @@
 <template>
-  <div class="flex h-screen bg-muted overflow-hidden">
+  <div class="flex h-dvh bg-muted overflow-hidden">
     <!-- Sidebar (right in RTL) -->
     <AppSidebar />
 
@@ -9,8 +9,8 @@
       <AppHeader />
 
       <!-- Page Content -->
-      <main class="flex-1 min-h-0 overflow-y-auto pb-20 lg:pb-0" style="scrollbar-gutter: stable">
-        <div class="p-4 lg:p-6">
+      <main class="flex-1 min-h-0 min-w-0 overflow-y-auto pb-20 md:pb-0" style="scrollbar-gutter: stable">
+        <div class="min-w-0 p-4 lg:p-6">
           <RouterView />
         </div>
       </main>

@@ -64,7 +64,7 @@
     <!-- Main Content -->
     <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4 items-start">
       <!-- RIGHT: Sidebar -->
-      <div class="space-y-5">
+      <div class="min-w-0 space-y-5">
         <!-- Customer Card -->
         <div class="bg-white rounded-2xl p-4">
           <div class="flex items-center justify-between gap-3 mb-5">
@@ -85,7 +85,7 @@
             </div>
             <div class="flex items-center gap-2 text-xs">
               <Mail :size="28" class="text-violet-500 bg-violet-50 rounded-md p-1.5 shrink-0" />
-              <span class="text-gray-600" dir="ltr">{{ customer.email }}</span>
+              <span class="min-w-0 break-all text-gray-600" dir="ltr">{{ customer.email }}</span>
             </div>
             <div class="flex items-center gap-2 text-xs">
               <MapPin :size="28" class="text-rose-500 bg-rose-50 rounded-md p-1.5 shrink-0" />

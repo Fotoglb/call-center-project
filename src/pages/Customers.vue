@@ -251,7 +251,7 @@
           <ChevronDown :size="16" class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-900" />
           </div>
         </div>
-        <nav aria-label="صفحات العملاء" class="flex items-center gap-1">
+        <nav aria-label="صفحات العملاء" class="flex max-w-full flex-wrap items-center gap-1">
           <button
             type="button"
             aria-label="الصفحة السابقة"
@@ -304,7 +304,7 @@
       @cancel="customerToDelete = null"
       />
       <div v-if="customerExportDialogOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" @click.self="customerExportDialogOpen = false">
-        <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" role="dialog" aria-modal="true">
+        <div class="max-h-[calc(100dvh-2rem)] overflow-y-auto w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" role="dialog" aria-modal="true">
           <h2 class="mb-4 text-base font-bold text-gray-900">نطاق تصدير العملاء</h2>
           <div class="space-y-3 text-sm text-gray-700">
             <label class="flex items-center gap-2"><input v-model="customerExportScope" type="radio" value="all" /> تصدير جميع الصفحات ({{ totalPages }})</label>

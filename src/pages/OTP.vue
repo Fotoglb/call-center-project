@@ -14,7 +14,7 @@
       <form class="space-y-6" :aria-busy="isSubmitting || isResending" @submit.prevent="handleSubmit">
         <p v-if="error" role="alert" class="text-sm text-red-dark">{{ error }}</p>
         <RouterLink v-if="!validEmail" :to="{ name: 'ForgotPassword' }" class="block text-sm text-blue underline">أدخل بريدك لطلب رمز التحقق</RouterLink>
-        <div class="flex items-center justify-center gap-2 sm:gap-3" dir="ltr">
+        <div class="grid grid-cols-6 gap-1.5 sm:gap-3" dir="ltr">
           <input
             v-for="(_, index) in otp"
             :key="index"
@@ -27,7 +27,7 @@
             pattern="[0-9]"
             :aria-label="`الرقم ${index + 1} من رمز التحقق`"
             :disabled="isSubmitting || isResending || !validEmail"
-            class="w-11 h-11 sm:w-14 sm:h-14 text-center text-xl font-semibold border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent text-gray-900"
+            class="min-w-0 w-full h-11 sm:h-14 text-center text-xl font-semibold border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent text-gray-900"
             @input="onInput(index, $event)"
             @keydown="onKeydown(index, $event)"
             @paste="onPaste"

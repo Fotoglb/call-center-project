@@ -8,7 +8,7 @@
           قائمة مكالمات العملاء المخصصة لك اليوم – مرتبة تلقائياً حسب الأولوية
         </p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button
           class="flex items-center gap-1.5 text-xs text-white bg-gray-900 rounded-lg px-3 py-2 hover:bg-gray-700 cursor-pointer transition-colors"
           @click="router.push({ name: 'Calls' })"
@@ -238,7 +238,7 @@
           عرض {{ filteredCalls.length === 0 ? 0 : startIndex + 1 }}-{{ endIndex }} من أصل
           {{ totalCalls ?? '—' }} مكالمة
         </p>
-        <div class="flex items-center gap-1">
+        <div class="flex max-w-full flex-wrap items-center gap-1">
           <button
             class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition-colors"
             :disabled="currentPage === 1"
@@ -282,7 +282,7 @@
     </div>
     </div>
     <div v-if="exportDialogOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" @click.self="closeExportDialog">
-      <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" role="dialog" aria-modal="true">
+      <div class="max-h-[calc(100dvh-2rem)] overflow-y-auto w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" role="dialog" aria-modal="true">
         <div class="mb-4 flex items-center justify-between">
           <h2 class="text-base font-bold text-gray-900">نطاق التصدير</h2>
           <button type="button" class="text-gray-400 hover:text-gray-700" @click="closeExportDialog">×</button>
@@ -639,7 +639,7 @@ button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:dis
 .history-stats > button > p:first-of-type { font-size: 24px; }
 .history-stats > button > p:last-child { font-size: 14px; color: #222; }
 .history-table > div:first-child { padding: 0 0 20px; border: 0; }
-.history-table input[type='text'] { background: white; min-width: 240px; }
+.history-table input[type='text'] { background: white; min-width: 0; width: 100%; }
 .history-table > div:first-child > div:last-child button { border: 1px solid #00a478; color: #00a478; min-width: 80px; }
 .history-table > div:first-child > div:last-child button:first-child { background: #009c76; color: white; }
 .history-table thead { background: white; }
