@@ -9,6 +9,7 @@ let appliedFilters = { ...filters }
 const page = ref(1)
 const limit = ref(20)
 const employees = ref([])
+const totalEmployees = ref(null)
 const loading = ref(false)
 const error = ref('')
 const updatingId = ref(null)
@@ -24,15 +25,20 @@ async function loadEmployees() {
   loading.value = true
   error.value = ''
   employees.value = []
+  totalEmployees.value = null
   try {
     const response = await usersService.list({ ...appliedFilters, page: page.value, limit: limit.value })
     if (version !== requestVersion) return
-    // No pagination envelope is assumed: the screenshot documents request params only.
-    const rows = Array.isArray(response) ? response : response?.data
+    // Accept list and pagination response shapes while preserving the server total when provided.
+    const body = response?.data ?? response
+    const rows = [response, body, body?.items, body?.users, body?.data, response?.items].find(Array.isArray)
     if (!Array.isArray(rows) || rows.some(row => !row || typeof row !== 'object' || Array.isArray(row))) {
       throw new Error('يلزم تأكيد تنسيق استجابة قائمة الموظفين لعرض البيانات. لا تتوفر استجابة نجاح موثّقة بعد.')
     }
     employees.value = rows
+    const rawTotal = response?.meta?.total ?? body?.meta?.total ?? body?.total ?? body?.pagination?.total ?? response?.pagination?.total
+    const numericTotal = typeof rawTotal === 'string' && /^\d+$/.test(rawTotal) ? Number(rawTotal) : rawTotal
+    totalEmployees.value = Number.isSafeInteger(numericTotal) && numericTotal >= 0 ? numericTotal : null
   } catch (err) {
     if (version === requestVersion) error.value = err.status === 403 ? 'ليس لديك صلاحية عرض الموظفين' : err.message || 'تعذّر تحميل الموظفين'
   } finally {
@@ -49,7 +55,15 @@ function resetFilters() {
   applyFilters()
 }
 function changePage(delta) {
-  page.value += delta
+  const nextPage = page.value + delta
+  if (!Number.isInteger(nextPage) || nextPage < 1 || (totalEmployees.value !== null && nextPage > Math.max(1, Math.ceil(totalEmployees.value / limit.value)))) return
+  if (nextPage === page.value || (nextPage > page.value && employees.value.length < limit.value)) return
+  page.value = nextPage
+  loadEmployees()
+}
+function goToPage(nextPage) {
+  if (!Number.isInteger(nextPage) || nextPage < 1 || (totalEmployees.value !== null && nextPage > Math.max(1, Math.ceil(totalEmployees.value / limit.value)))) return
+  page.value = nextPage
   loadEmployees()
 }
 async function deactivateEmployee(employee) {
@@ -88,5 +102,5 @@ async function resetEmployeePassword(employee) {
 onMounted(loadEmployees)
 onUnmounted(() => { disposed = true; requestVersion++ })
 
-return { filters, page, limit, employees, loading, error, updatingId, resettingId, actionError, actionSuccess, loadEmployees, applyFilters, resetFilters, changePage, deactivateEmployee, resetEmployeePassword }
+return { filters, page, limit, employees, totalEmployees, loading, error, updatingId, resettingId, actionError, actionSuccess, loadEmployees, applyFilters, resetFilters, changePage, goToPage, deactivateEmployee, resetEmployeePassword }
 }

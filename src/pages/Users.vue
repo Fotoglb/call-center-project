@@ -8,39 +8,50 @@
       <RouterLink v-if="auth.can('employees.register')" :to="{ name: 'Register' }" class="rounded-lg bg-blue px-4 py-2 text-sm text-white">إنشاء حساب</RouterLink>
     </div>
 
-    <form class="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-5" @submit.prevent="applyFilters">
-      <label class="w-full min-w-0 sm:min-w-52 flex-1 space-y-2 text-xs text-gray-600">
+    <div class="grid grid-cols-1 items-end gap-4 rounded-2xl bg-white p-5 sm:grid-cols-2 lg:grid-cols-[24rem_12rem_12rem]">
+      <label class="min-w-0 space-y-2 text-xs text-gray-600">
         <span class="block">البحث بالاسم أو البريد الإلكتروني</span>
         <input v-model="filters.q" type="search" placeholder="اكتب الاسم أو البريد الإلكتروني" class="w-full rounded-lg border border-gray-200 p-2.5" />
       </label>
-      <label class="space-y-2 text-xs text-gray-600">
-        <span class="block">عدد الموظفين في الصفحة</span>
-        <select v-model="limit" class="rounded-lg border border-gray-200 p-2.5">
-          <option v-for="size in [10, 20, 50, 100]" :key="size" :value="size">{{ size }}</option>
+      <label class="min-w-0 space-y-2 text-xs text-gray-600">
+        <span class="block">الدور</span>
+        <select v-model="filters.role" class="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-2">
+          <option value="">كل الأدوار</option>
+          <option value="data_entry">موظف إدخال بيانات</option>
+          <option value="call_center">موظف الكول سنتر</option>
+          <option value="admin">مشرف / أدمن</option>
+          <option value="super_admin">مدير النظام</option>
         </select>
       </label>
-      <button type="submit" :disabled="loading" class="rounded-lg bg-blue px-5 py-2.5 text-xs text-white disabled:opacity-50">بحث</button>
-      <button type="button" :disabled="loading" class="rounded-lg border border-gray-200 px-4 py-2.5 text-xs" @click="resetFilters">مسح البحث</button>
-    </form>
+      <label class="min-w-0 space-y-2 text-xs text-gray-600">
+        <span class="block">الحالة</span>
+        <select v-model="filters.status" class="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-2">
+          <option value="">كل الحالات</option>
+          <option value="active">نشط</option>
+          <option value="inactive">غير نشط</option>
+        </select>
+      </label>
+    </div>
 
     <p v-if="actionError" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-600">{{ actionError }}</p>
     <p v-if="actionSuccess" role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ actionSuccess }}</p>
     <div class="overflow-hidden rounded-2xl bg-white">
       <div v-stable-table class="overflow-x-auto">
-        <table class="w-full text-start text-sm">
+        <table class="employees-table w-full text-right text-sm">
           <thead class="border-b border-gray-100 text-xs text-gray-500">
-            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'المسمى الوظيفي', 'الإجراءات']" :key="label" class="p-4 text-start font-medium">{{ label }}</th></tr>
+            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'المسمى الوظيفي', 'الحالة', 'الإجراءات']" :key="label" class="p-4 text-right font-medium">{{ label }}</th></tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
-            <tr v-if="loading"><td colspan="5" class="p-10 text-center text-gray-400">جارٍ تحميل الموظفين...</td></tr>
-            <tr v-else-if="error"><td colspan="5" class="p-8 text-center"><p role="alert" class="text-red-500">{{ error }}</p><button class="mt-3 text-blue" @click="loadEmployees">إعادة المحاولة</button></td></tr>
-            <tr v-else-if="!employees.length"><td colspan="5" class="p-10 text-center text-gray-400">لا توجد بيانات</td></tr>
+            <tr v-if="loading"><td colspan="6" class="p-10 text-center text-gray-400">جارٍ تحميل الموظفين...</td></tr>
+            <tr v-else-if="error"><td colspan="6" class="p-8 text-center"><p role="alert" class="text-red-500">{{ error }}</p><button class="mt-3 text-blue" @click="loadEmployees">إعادة المحاولة</button></td></tr>
+            <tr v-else-if="!employees.length"><td colspan="6" class="p-10 text-center text-gray-400">لا توجد بيانات</td></tr>
             <tr v-for="(user, index) in employees" v-else :key="user.id ?? user._id ?? index" class="hover:bg-gray-50">
-              <td class="p-4 font-medium">{{ user.name || '—' }}</td>
-              <td class="p-4 text-gray-500"><bdi>{{ user.email || '—' }}</bdi></td>
-              <td class="p-4 text-gray-500"><bdi dir="ltr">{{ user.phone || '—' }}</bdi></td>
-              <td class="p-4 text-gray-600">{{ roleLabel(user.role) }}</td>
-              <td class="p-4"><div class="flex items-center gap-3">
+              <td dir="rtl" class="p-4 text-right font-medium"><div dir="rtl" class="flex justify-start items-center gap-2"><span aria-hidden="true" class="h-2.5 w-2.5 shrink-0 rounded-full" :class="user.isInactive === true ? 'bg-green-500' : 'bg-gray-400'"></span><span>{{ user.name || '—' }}</span></div></td>
+              <td class="p-4 text-right text-gray-500"><bdi>{{ user.email || '—' }}</bdi></td>
+              <td class="p-4 text-right text-gray-500"><bdi dir="ltr">{{ user.phone || '—' }}</bdi></td>
+              <td class="p-4 text-right text-gray-600">{{ roleLabel(user.role) }}</td>
+              <td class="p-4"><span :class="user.status === 'inactive' ? 'bg-gray-100 text-gray-600' : 'bg-green-50 text-green-700'" class="inline-flex rounded-full px-2.5 py-1 text-xs">{{ user.status === 'inactive' ? 'غير نشط' : 'نشط' }}</span></td>
+              <td class="p-4 text-right"><div class="flex items-center justify-start gap-3">
                 <RouterLink :to="{ name: 'EditUser', params: { id: user.id ?? user._id } }" class="text-blue transition-colors hover:text-blue-dark" title="تعديل" aria-label="تعديل المستخدم"><Pencil :size="14" /></RouterLink>
                 <button type="button" :disabled="deletingId !== null" class="user-delete-button text-red transition-colors hover:text-red-dark disabled:opacity-50" :title="deletingId === (user.id ?? user._id) ? 'جارٍ الحذف...' : 'حذف'" aria-label="حذف المستخدم" @click="confirmUser = user"><Trash2 :size="14" /></button>
               </div></td>
@@ -48,12 +59,22 @@
           </tbody>
         </table>
       </div>
-      <div class="flex flex-wrap gap-3 items-center justify-between border-t border-gray-100 p-4 text-xs">
-        <span>الصفحة {{ page }}</span>
-        <div class="flex gap-3">
-          <button :disabled="loading || page <= 1" class="rounded-lg border px-4 py-2 disabled:opacity-40" @click="changePage(-1)">السابق</button>
-          <button :disabled="loading || employees.length < limit" class="rounded-lg border px-4 py-2 disabled:opacity-40" @click="changePage(1)">التالي</button>
+      <div dir="rtl" class="flex items-center justify-between flex-wrap gap-4 px-5 py-5 border-t border-gray-100">
+        <p class="text-xs text-gray-400" aria-live="polite">عرض {{ employees.length ? (page - 1) * limit + 1 : 0 }}-{{ (page - 1) * limit + employees.length }}<template v-if="totalEmployees !== null"> من أصل {{ totalEmployees }}</template> سجل</p>
+        <div class="flex items-center gap-4">
+          <label for="employees-page-size" class="text-sm text-gray-400">عرض</label>
+          <select id="employees-page-size" v-model.number="limit" dir="ltr" class="appearance-none w-20 h-11 border border-gray-200 rounded-xl ps-3 pe-8 text-sm text-gray-900 bg-white focus:outline-none focus:border-blue cursor-pointer">
+            <option v-for="size in [10, 20, 50, 100]" :key="size" :value="size">{{ size }}</option>
+          </select>
         </div>
+        <nav aria-label="صفحات الموظفين" class="flex max-w-full flex-wrap items-center gap-1">
+          <button type="button" aria-label="الصفحة السابقة" class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-900 hover:bg-gray-50 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition-colors" :disabled="loading || page === 1" @click="changePage(-1)"><ChevronRight :size="18" /></button>
+          <template v-for="p in visiblePages" :key="p">
+            <span v-if="typeof p === 'string'" class="w-6 text-center text-gray-400" aria-hidden="true">…</span>
+            <button v-else type="button" :aria-label="`الصفحة ${p}`" :aria-current="p === page ? 'page' : undefined" :disabled="loading" class="w-9 h-9 flex items-center justify-center rounded-lg border text-sm cursor-pointer transition-colors disabled:cursor-not-allowed" :class="p === page ? 'border-blue text-blue bg-white font-semibold' : 'border-transparent text-gray-900 hover:bg-gray-50'" @click="goToPage(p)">{{ p }}</button>
+          </template>
+          <button type="button" aria-label="الصفحة التالية" class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-900 hover:bg-gray-50 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition-colors" :disabled="loading || !!error || (totalEmployees === null ? employees.length < limit : page >= totalPages)" @click="changePage(1)"><ChevronLeft :size="18" /></button>
+        </nav>
       </div>
     </div>
     <ConfirmDialog v-model="showConfirm" title="تأكيد حذف المستخدم" :message="`هل تريد حذف ${confirmUser?.name || 'هذا المستخدم'}؟ لا يمكن التراجع عن هذا الإجراء.`" :loading="deletingId !== null" @confirm="deleteUser" />
@@ -61,21 +82,41 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useEmployees } from '@/composables/useEmployees'
 import { usersService } from '@/services/users.service'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
-import { Pencil, Trash2 } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from '@lucide/vue'
 
 const auth = useAuthStore()
-const { filters, page, limit, employees, loading, error, applyFilters, resetFilters, loadEmployees, changePage } = useEmployees()
+const { filters, page, limit, employees, totalEmployees, loading, error, applyFilters, resetFilters, loadEmployees, changePage, goToPage } = useEmployees()
 const confirmUser = ref(null)
 const deletingId = ref(null)
 const actionError = ref('')
 const actionSuccess = ref('')
 const showConfirm = computed({ get: () => Boolean(confirmUser.value), set: value => { if (!value) confirmUser.value = null } })
 watch(limit, applyFilters)
+watch([() => filters.role, () => filters.status], applyFilters)
+let searchTimer
+watch(() => filters.q, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(applyFilters, 100)
+})
+onUnmounted(() => clearTimeout(searchTimer))
+const totalPages = computed(() => totalEmployees.value === null ? page.value : Math.max(1, Math.ceil(totalEmployees.value / limit.value)))
+const visiblePages = computed(() => {
+  const total = totalPages.value
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
+  const start = Math.max(2, Math.min(page.value - 1, total - 4))
+  const end = Math.min(total - 1, Math.max(page.value + 1, 5))
+  const pages = [1]
+  if (start > 2) pages.push('start-gap')
+  for (let p = start; p <= end; p++) pages.push(p)
+  if (end < total - 1) pages.push('end-gap')
+  pages.push(total)
+  return pages
+})
 
 function roleLabel(role) {
   return ({
@@ -107,8 +148,29 @@ async function deleteUser() {
 </script>
 
 <style scoped>
+.employees-table th,
+.employees-table td {
+  text-align: right !important;
+  padding-inline: 24px;
+}
+
+.employees-table td[colspan] {
+  text-align: center !important;
+}
+
+.employees-table td > .flex {
+  justify-content: flex-start;
+}
+
 .space-y-5 button:not(:disabled),
 .space-y-5 a {
+  cursor: pointer !important;
+}
+
+.space-y-5 select:not(:disabled),
+.space-y-5 input[type='checkbox']:not(:disabled),
+.space-y-5 input[type='radio']:not(:disabled),
+.space-y-5 [role='button']:not([aria-disabled='true']) {
   cursor: pointer !important;
 }
 
