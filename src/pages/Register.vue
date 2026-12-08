@@ -213,7 +213,7 @@ const form = ref({
 const steps = [
   { number: 1, label: 'إدخال البيانات' },
   { number: 2, label: 'اختيار الدور' },
-  { number: 3, label: 'اختيار الدور' },
+  { number: 3, label: 'تأكيد' },
 ]
 
 const roles = [
