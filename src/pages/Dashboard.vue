@@ -248,8 +248,8 @@
   const donutLegend = ref([])
   const sourceMessage = ref('')
   const teamPerformance = ref({ labels: [], calls: [], transfers: [] })
-  import { monthlyReportRange } from '@/utils/reportDates'
-  const monthRange = monthlyReportRange()
+  import { dashboardReportRanges } from '@/utils/reportDates'
+  const monthRange = dashboardReportRanges().month
   const todayDate = monthRange.dateTo
   const chartDate = ref(todayDate)
   watch(chartDate, async (end, _, onCleanup) => {
@@ -265,7 +265,7 @@
     const start = new Date(end + 'T00:00:00Z')
     start.setUTCDate(start.getUTCDate() - 6)
     const weekStart = start.toISOString().slice(0, 10)
-    const week = { dateFrom: weekStart, dateTo: end }
+    const week = { dateFrom: weekStart, dateTo: end, period: 'week' }
     sourceMessage.value = 'جارٍ التحميل...'
     const weekly = reportsService.getOverview(week)
     const monthly = reportsService.getOverview(monthRange)

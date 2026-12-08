@@ -6,6 +6,10 @@ export const reportsService = {
     const query = {}
     if (params.dateFrom) query.from = params.dateFrom
     if (params.dateTo) query.to = params.dateTo
+    if (params.userId) query.userId = params.userId
+    if (params.sourceId) query.sourceId = params.sourceId
+    const period = ({ daily: 'day', weekly: 'week', monthly: 'month' })[params.period] ?? params.period
+    if (['day', 'week', 'month'].includes(period)) query.period = period
     const response = await api.get(ENDPOINTS.reports.overview, { params: query })
     if (response?.success === false) throw new Error(response.message || 'تعذّر تحميل ملخص التقارير')
     const data = response?.data ?? response
@@ -67,10 +71,14 @@ export const reportsService = {
     }
   },
 
-  async getEmployeePerformance({ dateFrom = '', dateTo = '' } = {}) {
+  async getEmployeePerformance({ dateFrom = '', dateTo = '', period = '', userId = '', sourceId = '' } = {}) {
     const params = {}
     if (dateFrom) params.from = dateFrom
     if (dateTo) params.to = dateTo
+    const reportPeriod = ({ daily: 'day', weekly: 'week', monthly: 'month' })[period] ?? period
+    if ((dateFrom || dateTo) && ['day', 'week', 'month'].includes(reportPeriod)) params.period = reportPeriod
+    if (userId) params.userId = userId
+    if (sourceId) params.sourceId = sourceId
     const endpoint = dateFrom || dateTo
       ? ENDPOINTS.reports.periodicEmployeePerformance
       : ENDPOINTS.reports.employeePerformance

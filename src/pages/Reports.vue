@@ -186,11 +186,11 @@
           type="button"
           class="cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
           :class="
-            period === 'daily'
+            period === 'day'
               ? 'bg-white text-blue-dark shadow-sm'
               : 'text-gray-500 hover:text-gray-700'
           "
-          @click="selectPeriod('daily')"
+          @click="selectPeriod('day')"
         >
           يومي
         </button>
@@ -199,11 +199,11 @@
           type="button"
           class="cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
           :class="
-            period === 'weekly'
+            period === 'week'
               ? 'bg-white text-blue-dark shadow-sm'
               : 'text-gray-500 hover:text-gray-700'
           "
-          @click="selectPeriod('weekly')"
+          @click="selectPeriod('week')"
         >
           أسبوعي
         </button>
@@ -212,11 +212,11 @@
           type="button"
           class="cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
           :class="
-            period === 'monthly'
+            period === 'month'
               ? 'bg-white text-blue-dark shadow-sm'
               : 'text-gray-500 hover:text-gray-700'
           "
-          @click="selectPeriod('monthly')"
+          @click="selectPeriod('month')"
         >
           شهري
         </button>
@@ -431,9 +431,9 @@
       <div class="visit-success-panel min-w-0 overflow-hidden rounded-2xl bg-white p-6">
         <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 class="text-sm font-semibold text-gray-900">معدل نجاح الزيارات</h3>
+            <h3 class="text-sm font-semibold text-gray-900">عدد الزيارات</h3>
 
-            <p class="mt-1 text-xs text-gray-400">الزيارات الناجحة لكل يوم</p>
+            <p class="mt-1 text-xs text-gray-400">عدد الزيارات لكل يوم ضمن الفترة المحددة</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-4 text-xs text-gray-500" dir="ltr">
@@ -448,7 +448,7 @@
           class="chart-scroll visit-success-scroll mt-2"
           dir="ltr"
           tabindex="0"
-          aria-label="تمرير مخطط نجاح الزيارات"
+          aria-label="تمرير مخطط عدد الزيارات"
         >
           <div
             class="visit-success-canvas chart-container relative"
@@ -666,7 +666,7 @@
    * Filters
    * -------------------------------------- */
 
-  const period = ref('daily')
+  const period = ref('day')
   const agentFilter = ref('')
   const sourceFilter = ref('')
   const sourceOptions = ref([])
@@ -680,10 +680,10 @@
   const isLoading = ref(true)
 
   const periodLabels = {
-    daily: 'يومي',
-    weekly: 'أسبوعي',
-    monthly: 'شهري',
-    custom: 'فترة مخصصة'
+    day: 'يومي',
+    week: 'أسبوعي',
+    month: 'شهري',
+    '': 'فترة مخصصة'
   }
 
   const periodLabel = computed(() => periodLabels[period.value] ?? period.value)
@@ -706,8 +706,8 @@
   function selectPeriod(value) {
     const today = new Date()
     const start = new Date(today)
-    if (value === 'weekly') start.setDate(start.getDate() - 6)
-    const range = value === 'monthly' ? monthlyReportRange(today) : { dateFrom: localDate(start), dateTo: localDate(today) }
+    if (value === 'week') start.setDate(start.getDate() - 6)
+    const range = value === 'month' ? monthlyReportRange(today) : { dateFrom: localDate(start), dateTo: localDate(today) }
     period.value = value
     dateFrom.value = range.dateFrom
     dateTo.value = range.dateTo
@@ -723,7 +723,7 @@
       return
     }
     dateRangeError.value = ''
-    period.value = 'custom'
+    period.value = ''
     dateFrom.value = draftDateFrom.value
     dateTo.value = draftDateTo.value
     showDatePicker.value = false
@@ -780,7 +780,6 @@
     { icon: MapPin, color: '#ffad00', background: '#fffae9' },
     { icon: Clock, color: '#00b8d9', background: '#eafcfe' },
   ]
-  const dailyData = ref({})
   const overviewData = ref({ cards: {}, sources: {}, trend: [] })
   const overviewError = ref('')
   const dailyError = ref('')
@@ -997,7 +996,7 @@
 
     datasets: [
       {
-        label: 'نسبة نجاح الزيارات',
+        label: 'عدد الزيارات',
         data: visitSuccessRaw.value.visits,
         backgroundColor: '#14B8A6',
         borderRadius: 4,
@@ -1209,19 +1208,15 @@
   async function loadAllReportEmployees() {
     const employees = []
     const seen = new Set()
-    for (let page = 1; ; page++) {
-      const response = await usersService.list({ page, limit: 100 })
-      const body = response?.data ?? response
-      const rows = Array.isArray(body) ? body : body?.items ?? body?.users ?? body?.rows
-      if (!Array.isArray(rows)) throw new Error('تعذّر قراءة قائمة الموظفين')
-      for (const row of rows) {
-        const id = row.id ?? row._id
-        if (!id || seen.has(id)) continue
-        seen.add(id)
-        employees.push({ id, name: row.name ?? row.fullName ?? row.email ?? String(id) })
-      }
-      const total = Number(body?.total ?? response?.meta?.total ?? body?.meta?.total)
-      if (!rows.length || (Number.isFinite(total) ? employees.length >= total : rows.length < 100)) break
+    const response = await usersService.listAll()
+    const body = response?.data ?? response
+    const rows = Array.isArray(body) ? body : body?.items ?? body?.users ?? body?.rows
+    if (!Array.isArray(rows)) throw new Error('تعذّر قراءة قائمة الموظفين')
+    for (const row of rows) {
+      const id = row.id ?? row._id
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      employees.push({ id, name: row.name ?? row.fullName ?? row.email ?? String(id) })
     }
     allReportEmployees.value = employees
   }
@@ -1297,9 +1292,11 @@
 
   function reportParams() {
     return {
-      period: period.value,
+      ...(period.value ? { period: period.value } : {}),
       dateFrom: dateFrom.value,
-      dateTo: dateTo.value
+      dateTo: dateTo.value,
+      userId: agentFilter.value,
+      sourceId: sourceFilter.value
     }
   }
 
@@ -1322,13 +1319,13 @@
     sourcesTotal.value = null
     overviewError.value = ''
     stats.value = []
-    dailyData.value = {}
     sourceLegend.value = []
     conversionTrendRaw.value = { labels: [], leads: [], conversions: [] }
     visitSuccessRaw.value = { labels: [], visits: [], newCustomers: [] }
     const params = reportParams()
+    let employeeRequest
+    const loadEmployeePerformance = () => employeeRequest ??= reportsService.getEmployeePerformance(params)
     const sections = [
-      [dailyData, () => reportsService.getDaily(dateTo.value), {}],
       [
         overviewData,
         () => reportsService.getOverview(params),
@@ -1338,7 +1335,7 @@
         currentEmployeePerformance,
         async () => {
           try {
-            return await reportsService.getEmployeePerformance(params)
+            return await loadEmployeePerformance()
           } finally {
             if (request === reportRequest) currentEmployeeLoading.value = false
           }
@@ -1349,7 +1346,7 @@
         employeePerformance,
         async () => {
           try {
-            const rows = await reportsService.getEmployeePerformance(params)
+            const rows = await loadEmployeePerformance()
             return rows
           } finally {
             if (request === reportRequest) employeeReportLoading.value = false
@@ -1365,7 +1362,7 @@
           const result = await fetch()
           if (request !== reportRequest) return
           target.value =
-            target === overviewData || target === dailyData
+            target === overviewData
               ? result
               : Array.isArray(empty)
                 ? Array.isArray(result)
@@ -1385,8 +1382,6 @@
             sourcesError.value = overviewError.value
             conversionError.value = overviewError.value
           }
-          if (request === reportRequest && target === dailyData)
-            dailyError.value = error.message || 'تعذّر تحميل التقرير اليومي'
           if (request === reportRequest && target === employeePerformance)
             employeeReportError.value = error.message || 'تعذّر تحميل أداء الموظفين'
           if (request === reportRequest && target === currentEmployeePerformance)
@@ -1448,8 +1443,6 @@
     }
     if (request === reportRequest) {
       isLoading.value = false
-      if (!reportEmployeeOptions.value.some(employee => employee.id === agentFilter.value))
-        agentFilter.value = ''
     }
   }
 
@@ -1574,9 +1567,7 @@
       calls: row.calls,
       visits: row.visits
     }))
-    const sources = (overviewData.value?.sources?.rows ?? []).filter(
-      row => !sourceFilter.value || row.sourceId === sourceFilter.value
-    )
+    const sources = filteredSources.value.map(row => ({ ...row, name: row.label }))
     const employees = currentEmployeeRows.value.map(row => ({
       name: row.name,
       calls: row.calls,
@@ -1589,9 +1580,6 @@
       newCustomers: row.newCustomers,
       conversions: row.conversions,
       conversionRate: row.conversionRate,
-      interested: row.interested,
-      noAnswer: row.noAnswer,
-      avgDurationSec: row.avgDurationSec,
       visits: row.visits,
       visitSuccessRate: row.visitSuccessRate,
       score: row.score,
@@ -1653,8 +1641,7 @@
       },
       visits: {
         type: 'bar',
-        title:
-          '\u0645\u0639\u062f\u0644 \u0646\u062c\u0627\u062d \u0627\u0644\u0632\u064a\u0627\u0631\u0627\u062a',
+        title: 'عدد الزيارات',
         ...clone(visitSuccessData.value),
         options: clone(visitBarOptions)
       }
@@ -1690,7 +1677,7 @@
     }
     isExportingExcel.value = true
     try {
-      const payload = await exportPayload(true)
+      const payload = await exportPayload(false)
       if (
         !payload.trend.length &&
         !payload.sources.length &&
@@ -1762,7 +1749,10 @@
     shareText: 'الرجاء الاطلاع على التقرير المرفق.'
   })
 
-  watch([agentFilter, sourceFilter], invalidatePreparedReport)
+  watch([agentFilter, sourceFilter], () => {
+    invalidatePreparedReport()
+    loadReportData()
+  })
   watch(employeeRows, () => {
     employeePage.value = 1
   })

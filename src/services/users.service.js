@@ -48,6 +48,9 @@ export const usersService = {
     }
     return api.get(ENDPOINTS.users.list, { params })
   },
+  async listAll() {
+    return api.get(ENDPOINTS.users.list)
+  },
   async options({ role = '' } = {}) {
     const params = role ? { role } : {}
     return api.get(ENDPOINTS.users.options, { params })

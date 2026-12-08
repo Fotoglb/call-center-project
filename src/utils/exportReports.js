@@ -15,7 +15,7 @@ const number = v =>
   v == null || v === '' || typeof v === 'boolean' || !Number.isFinite(Number(v)) ? null : Number(v)
 const percent = v => (number(v) == null ? null : number(v) / 100)
 const list = v => (Array.isArray(v) ? v : [])
-const hex = (v, fallback = '#64748b') => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : fallback)
+const hex = (v, fallback = '#64748b') => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback)
 const xml = v =>
   text(v)
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
@@ -38,9 +38,6 @@ const EMP = [
   h('عملاء جدد', 'newCustomers', 'num'),
   h('التحويلات', 'conversions', 'num'),
   h('معدل التحويل', 'conversionRate', 'pct'),
-  h('مهتم', 'interested', 'num'),
-  h('لا يرد', 'noAnswer', 'num'),
-  h('متوسط مدة المكالمة (ثانية)', 'avgDurationSec', 'decimal'),
   h('الزيارات', 'visits', 'num'),
   h('نجاح الزيارات', 'visitSuccessRate', 'pct'),
   h('نقاط الأداء', 'score', 'decimal'),
@@ -516,7 +513,7 @@ export async function exportReportsExcel(report) {
     r.employeeTable.map(x => ({ ...x, performance: performanceLabel(x.performance) }))
   )
   for (let i = 2; i <= emp.rowCount; i++) {
-    const c = emp.getCell(i, 12)
+    const c = emp.getCell(i, EMP.length)
     const shade = { ضعيف: 'FEE2E2', متوسط: 'FEF3C7', جيد: 'DCFCE7', ممتاز: 'DCFCE7' }[c.value]
     if (shade) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + shade } }
   }
@@ -738,9 +735,7 @@ const legendEntries = s =>
     color: colorAt(s.datasets[0], i),
     value: s.datasets[0].data[i]
   }))
-const performanceLabel = v =>
-  ({ average: 'متوسط', weak: 'ضعيف', good: 'جيد', excellent: 'ممتاز', strong: 'قوي' })[v] ||
-  display(v)
+const performanceLabel = v => display(v)
 const performanceColors = v =>
   ({
     ضعيف: [
