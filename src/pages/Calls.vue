@@ -27,12 +27,12 @@
     </div>
 
     <!-- Main Content -->
-    <div class="calls-columns grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1 min-h-0" dir="rtl">
+    <div class="calls-columns grid grid-cols-1 gap-4 flex-1 min-h-0" dir="rtl">
       <!-- LEFT: Calls List -->
       <div class="call-queue bg-white rounded-2xl flex flex-col min-h-0 min-w-0">
         <!-- Scheduled Label -->
         <p class="text-base font-medium text-gray-900 px-4 pt-4">
-          {{ activeFilter === 'all' ? 'قائمة العملاء' : 'قائمة المكالمات المجدولة' }} – {{ queueDateLabel || todayLabel }}
+          {{ activeFilter === 'customers' ? 'قائمة العملاء' : 'قائمة المكالمات المجدولة' }} – {{ queueDateLabel || todayLabel }}
         </p>
 
         <!-- Search -->
@@ -52,7 +52,7 @@
         </div>
 
         <!-- Filter Tabs -->
-        <div class="flex items-center gap-1 px-4 py-2 shrink-0 overflow-x-auto">
+        <div class="flex flex-wrap items-center gap-1 px-4 py-2 shrink-0">
           <button
             v-for="f in permittedFilterTabs"
             :key="f.key"
@@ -146,7 +146,7 @@
       </div>
 
       <!-- RIGHT: Customer Detail -->
-      <div class="call-detail-column lg:col-span-2 flex flex-col gap-4 min-w-0">
+      <div class="call-detail-column flex flex-col gap-4 min-w-0">
         <!-- No Selection State -->
         <div
           v-if="!selectedCall"
@@ -563,7 +563,7 @@
   const callDirection = ref('outbound')
   const nextCallAt = ref('')
   const rescheduleReason = ref('')
-  const activeFilter = ref(permissions.can('callCenter.queue') ? 'all' : 'reschedule')
+  const activeFilter = ref(permissions.can('callCenter.queue') ? 'customers' : 'reschedule')
   const isLoading = ref(true)
   const loadError = ref(null)
   const isSaving = ref(false)
@@ -582,13 +582,13 @@
   const historyLimit = 20
   let historyVersion = 0
 
-  const filterTabs = ref([{ key: 'all', label: 'الكل' }])
+  const filterTabs = ref([{ key: 'customers', label: 'العملاء' }, { key: 'all', label: 'الكل' }, { key: 'interested', label: 'مهتم' }, { key: 'not_interested', label: 'غير مهتم' }, { key: 'no_answer', label: 'لا يرد' }, { key: 'reschedule', label: 'إعادة جدولة' }])
 
   const tabs = [
     { key: 'history', label: 'تاريخ التواصل' },
     { key: 'data', label: 'بيانات العميل' }
   ]
-  const scheduledOutcomeFilters = ['all', 'interested', 'not_interested', 'no_answer', 'reschedule']
+  const scheduledOutcomeFilters = ['customers', 'all', 'interested', 'not_interested', 'no_answer', 'reschedule']
   const permittedFilterTabs = computed(() => permissions.can('callCenter.queue')
     ? filterTabs.value.filter(tab => scheduledOutcomeFilters.includes(tab.key))
     : [])
@@ -601,7 +601,7 @@
   onMounted(async () => {
     await Promise.allSettled([
       lookupsService.get().then(result => {
-        filterTabs.value = [{ key: 'all', label: 'الكل' }, ...result.callStatuses.map(item => ({ key: item.value, label: item.label }))]
+        filterTabs.value = filterTabs.value.map(tab => ({ ...tab, label: result.callStatuses.find(item => item.value === tab.key)?.label ?? tab.label }))
         const types = (result.projectTypes ?? []).map(item => typeof item === 'string' ? item : item.value ?? item.label).filter(Boolean)
         if (types.length) projectTypes.value = types
         const labels = new Map((result.callOutcomes ?? []).map(item => [item.value, item.label]))
@@ -716,7 +716,7 @@
     }
     try {
       let queue
-      if (query) {
+      if (query && activeFilter.value === 'customers') {
         const customers = await customersService.search(query, { limit: 10 })
         queue = {
           items: customers.map(customer => callsService.mapCustomer(customer)),
@@ -724,7 +724,7 @@
           meta: {},
           counts: {},
         }
-      } else if (activeFilter.value === 'all') {
+      } else if (activeFilter.value === 'customers') {
         const customers = await customersService.getList({ page, limit: queueLimit })
         queue = {
           items: customers.items.map(customer => callsService.mapCustomer(customer)),
@@ -733,7 +733,7 @@
           counts: {},
         }
       } else {
-        queue = await callsService.getQueue({ status: activeFilter.value, page, limit: queueLimit })
+        queue = await callsService.getQueue({ status: activeFilter.value, q: query, page, limit: queueLimit })
       }
       if (requestVersion !== loadVersion) return
       if (!Array.isArray(queue?.items)) {
@@ -784,15 +784,7 @@
   })
   onUnmounted(() => { loadVersion++; historyVersion++ })
 
-  const filteredCalls = computed(() => {
-    const query = searchQuery.value.trim().toLocaleLowerCase()
-    return callsList.value.filter(call => {
-      const matchesSearch = !query || [call.name, call.phone, call.agent]
-        .some(value => String(value ?? '').toLocaleLowerCase().includes(query))
-      const matchesOutcome = activeFilter.value === 'all' || call.callStatus === activeFilter.value || call.lastResult === activeFilter.value
-      return matchesSearch && matchesOutcome
-    })
-  })
+  const filteredCalls = computed(() => callsList.value)
 
   const selectedCall = computed(() => callsList.value.find(c => c.id === selectedCallId.value) ?? null)
   const originalCustomerFields = ref({})
@@ -1006,7 +998,7 @@
         const nextCall = callsService.mapNextLead(nextLead, index >= 0 ? callsList.value[index] : {})
         if (index >= 0) callsList.value.splice(index, 1, nextCall)
         else callsList.value.push(nextCall)
-        if (!isRescheduleList.value) activeFilter.value = 'all'
+        if (!isRescheduleList.value) activeFilter.value = 'customers'
         searchQuery.value = ''
         selectedCallId.value = nextCall.id
       } else if (response?.data && Object.hasOwn(response.data, 'nextLead')) {
@@ -1085,7 +1077,7 @@ button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:dis
 @media (max-width: 1280px) { .history-meta { flex-direction: column; align-items: flex-end; white-space: normal; } }
 .call-queue { overflow: hidden; height: clamp(620px, 90vh, 1000px); align-self: start; }
 @media (min-width: 1024px) {
-  .calls-columns { align-items: start; }
+  .calls-columns { align-items: start; grid-template-columns: minmax(0, 39fr) minmax(0, 61fr); }
 }
 .customer-call-data > .grid { gap: 24px; }
 .customer-call-data :deep(input), .customer-call-data select { height: 56px; border-radius: 10px; padding-inline: 16px; font-size: 13px; border-color: #d4d4d4; background-color: white; color: #737373; }

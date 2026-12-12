@@ -92,7 +92,7 @@ export const callsService = {
     }
     const params = {}
     if (q?.trim()) params.q = q.trim()
-    if (status && status !== 'all') params.status = status
+    if (status) params.status = status
     params.page = page
     params.limit = limit
     const data = await api.get(ENDPOINTS.calls.queue, { signal, params })

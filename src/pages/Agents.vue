@@ -28,7 +28,7 @@
 
     <!-- Stats Row -->
     <div class="history-panel bg-white rounded-2xl p-6 space-y-6">
-    <div class="history-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div class="history-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" :aria-busy="statsLoading">
       <button
         v-for="stat in stats"
         :key="stat.key"
@@ -48,7 +48,7 @@
         <div class="w-8 h-8 rounded-lg flex items-center justify-center mb-2" :class="stat.iconBg">
           <component :is="stat.icon" :size="15" :class="stat.iconColor" />
         </div>
-        <p class="text-lg font-bold text-gray-900">{{ stat.value ?? '—' }}</p>
+        <p class="text-lg font-bold text-gray-900">{{ statsLoading ? '…' : stat.value ?? '—' }}</p>
         <p class="text-xs text-gray-400 mt-0.5 whitespace-nowrap truncate" :title="stat.label">{{ stat.label }}</p>
       </button>
     </div>
@@ -167,7 +167,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200">
-            <tr v-if="isLoading && !allCalls.length">
+            <tr v-if="isLoading">
               <td colspan="9" class="text-center text-gray-400 py-8">...جارٍ التحميل</td>
             </tr>
             <tr v-else-if="loadError">
@@ -471,7 +471,15 @@
   const serverTotal = ref(null)
   const totalCalls = computed(() => serverTotal.value)
   const agentsList = ref([])
-  const rawStats = ref([])
+  const statsLoading = ref(true)
+  const rawStats = ref([
+    { key: '', label: 'إجمالي المكالمات', value: null },
+    { key: 'interested', label: 'مهتم', value: null },
+    { key: 'not_interested', label: 'غير مهتم', value: null },
+    { key: 'no_answer', label: 'لا يرد', value: null },
+    { key: 'reschedule', label: 'إعادة الجدولة', value: null },
+    { key: 'visit', label: 'زيارة مجدولة', value: null },
+  ])
 
   /*
    * أيقونات وألوان كل حالة عبارة عن إعدادات عرض ثابتة في الواجهة،
@@ -494,18 +502,15 @@
   )
 
   function toggleStatusFilter(key) {
+    if (key === '' && statusFilter.value === '') {
+      loadCalls()
+      return
+    }
     statusFilter.value = statusFilter.value === key ? '' : key
     currentPage.value = 1
   }
 
-  const matchingCalls = computed(() => allCalls.value.filter(call => {
-    const query = searchQuery.value.trim().toLocaleLowerCase()
-    return (!query || [call.name, call.phone, call.agent].some(value => String(value ?? '').toLocaleLowerCase().includes(query)))
-      && (!typeFilter.value || call.type === typeFilter.value)
-      && (!agentFilter.value || call.assignedTo === agentFilter.value || call.agent === agentFilter.value)
-      && (!statusFilter.value || call.callStatus === statusFilter.value)
-  }))
-  const filteredCalls = computed(() => matchingCalls.value)
+  const filteredCalls = computed(() => allCalls.value)
 
   const totalPages = computed(() => totalCalls.value == null
     ? currentPage.value + (allCalls.value.length === pageSize.value ? 1 : 0)
@@ -533,6 +538,7 @@
     loadController = controller
     const version = ++loadVersion
     isLoading.value = true
+    allCalls.value = []
     loadError.value = null
     try {
       const response = await callsService.getList({
@@ -567,6 +573,9 @@
   let reloadTimer = null
   function scheduleLoad() {
     clearTimeout(reloadTimer)
+    loadController?.abort()
+    ++loadVersion
+    isLoading.value = true
     reloadTimer = setTimeout(loadCalls, searchQuery.value.trim() ? 350 : 0)
   }
   watch([searchQuery, typeFilter, agentFilter, statusFilter, pageSize], () => {
@@ -577,6 +586,7 @@
     if (page !== previous) scheduleLoad()
   })
   onUnmounted(() => {
+    clearTimeout(reloadTimer)
     ++loadVersion
     loadController?.abort()
   })
@@ -594,7 +604,7 @@
           { key: 'reschedule', label: 'إعادة الجدولة', value: result.rescheduleDueToday },
           { key: 'visit', label: 'زيارة مجدولة', value: result.today?.visits },
         ]
-      }).catch(error => { loadError.value ??= error }),
+      }).catch(() => {}).finally(() => { statsLoading.value = false }),
       lookupsService.get().then(result => {
         callTypes.value = result.projectTypes
         outcomeOptions.value = result.callStatuses ?? []
