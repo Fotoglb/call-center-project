@@ -32,7 +32,7 @@
       <div class="call-queue bg-white rounded-2xl flex flex-col min-h-0 min-w-0">
         <!-- Scheduled Label -->
         <p class="text-base font-medium text-gray-900 px-4 pt-4">
-          {{ activeFilter === 'customers' ? 'قائمة العملاء' : 'قائمة المكالمات المجدولة' }} – {{ queueDateLabel || todayLabel }}
+          {{ activeQueueTitle }} – {{ queueDateLabel || todayLabel }}
         </p>
 
         <!-- Search -->
@@ -551,6 +551,7 @@
   const selectedCallId = ref(null)
   const activeTab = ref('data')
   const selectedOutcome = ref('')
+  const hasSavedCallResult = ref(false)
   const resultNote = ref('')
   const saveError = ref('')
   function reportSaveError(message) {
@@ -592,6 +593,13 @@
   const permittedFilterTabs = computed(() => permissions.can('callCenter.queue')
     ? filterTabs.value.filter(tab => scheduledOutcomeFilters.includes(tab.key))
     : [])
+  const activeQueueTitle = computed(() => {
+    if (activeFilter.value === 'customers') return 'قائمة العملاء'
+    if (activeFilter.value === 'all') return 'كل المكالمات'
+    const selectedFilter = permittedFilterTabs.value.find(tab => tab.key === activeFilter.value)
+    if (activeFilter.value === 'reschedule') return 'المكالمات المعاد جدولتها'
+    return selectedFilter ? `مكالمات ${selectedFilter.label}` : 'قائمة المكالمات'
+  })
 
   const projectTypes = ref([])
   const sourceOptions = ref([])
@@ -797,6 +805,7 @@
     }
   }
   watch(selectedCall, call => {
+    hasSavedCallResult.value = false
     saveError.value = ''
     originalCustomerFields.value = editableCustomerFields(call)
     selectedOutcome.value = callOutcomes.some(outcome => outcome.key === call?.callStatus) ? call.callStatus : ''
@@ -864,6 +873,10 @@
 
   function selectCall(call) {
     if (isSaving.value) return
+    if (selectedCall.value && selectedCall.value.id !== call.id && !hasSavedCallResult.value) {
+      notification.error('سجّل نتيجة المكالمة واحفظها قبل الانتقال إلى العميل التالي')
+      return
+    }
     selectedCallId.value = call.id
     activeTab.value = 'data'
   }
@@ -973,6 +986,7 @@
         customerSaved = true
       }
       const response = await callsService.saveOutcome(payload)
+      hasSavedCallResult.value = true
       notification.success(response?.message || 'تم حفظ نتيجة المكالمة')
       await loadCalls()
       const savedLead = response?.data?.lead
