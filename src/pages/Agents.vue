@@ -329,7 +329,6 @@
     PhoneCall
   } from '@lucide/vue'
   import { callsService } from '@/services/calls.service'
-  import { dashboardService } from '@/services/dashboard.service'
   import { lookupsService } from '@/services/lookups.service'
   import { usersService } from '@/services/users.service'
   import { downloadBlob } from '@/utils/downloadFile'
@@ -594,16 +593,16 @@
   onMounted(() => {
     loadCalls()
     Promise.allSettled([
-      dashboardService.getOverview().then(result => {
-        const byOutcome = result.today?.byOutcome
+      callsService.getSummary().then(result => {
+        const byOutcome = result.byOutcome
         const outcomeCount = key => byOutcome?.[key] ?? 0
         rawStats.value = [
-          { key: '', label: 'إجمالي مكالمات اليوم', value: result.today?.totalCalls ?? 0 },
+          { key: '', label: 'إجمالي المكالمات', value: result.totalCalls },
           { key: 'interested', label: 'مهتم', value: outcomeCount('interested') },
           { key: 'not_interested', label: 'غير مهتم', value: outcomeCount('not_interested') },
           { key: 'no_answer', label: 'لا يرد', value: outcomeCount('no_answer') },
-          { key: 'reschedule', label: 'إعادة الجدولة اليوم', value: result.rescheduleDueToday ?? 0 },
-          { key: 'visit', label: 'زيارات اليوم', value: result.today?.visits ?? 0 },
+          { key: 'reschedule', label: 'إعادة الجدولة', value: outcomeCount('reschedule') },
+          { key: 'visit', label: 'زيارات مجدولة', value: result.scheduledVisits },
         ]
       }).catch(() => {}).finally(() => { statsLoading.value = false }),
       lookupsService.get().then(result => {

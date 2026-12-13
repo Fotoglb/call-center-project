@@ -57,6 +57,18 @@ function mapCall(item, queue = false) {
  * - log: سجل/جدول كل المكالمات مع فلاتر وترقيم صفحات (صفحة Agents).
  */
 export const callsService = {
+  async getSummary() {
+    const response = await api.get(ENDPOINTS.calls.summary)
+    if (response?.success === false) throw new Error(response.message || 'تعذّر تحميل ملخص المكالمات')
+    const data = response?.data ?? response
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('تعذّر قراءة ملخص المكالمات')
+    return {
+      totalCalls: data.totalCalls ?? 0,
+      byOutcome: data.byOutcome ?? {},
+      scheduledVisits: data.scheduledVisits ?? 0,
+    }
+  },
+
   async dial(leadId) {
     if (typeof leadId !== 'string' || !leadId.trim()) throw new Error('معرّف العميل مطلوب لبدء الاتصال')
     const response = await api.post(ENDPOINTS.calls.dial, { leadId: leadId.trim() })
