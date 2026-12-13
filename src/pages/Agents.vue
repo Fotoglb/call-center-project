@@ -28,6 +28,7 @@
 
     <!-- Stats Row -->
     <div class="history-panel bg-white rounded-2xl p-6 space-y-6">
+    <h2 class="text-sm font-bold text-gray-800">إحصائيات المكالمات اليوم</h2>
     <div class="history-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" :aria-busy="statsLoading">
       <button
         v-for="stat in stats"
@@ -595,14 +596,14 @@
     Promise.allSettled([
       dashboardService.getOverview().then(result => {
         const byOutcome = result.today?.byOutcome
-        const outcomeCount = key => byOutcome?.[key]
+        const outcomeCount = key => byOutcome?.[key] ?? 0
         rawStats.value = [
-          { key: '', label: 'إجمالي المكالمات', value: result.today?.totalCalls },
+          { key: '', label: 'إجمالي مكالمات اليوم', value: result.today?.totalCalls ?? 0 },
           { key: 'interested', label: 'مهتم', value: outcomeCount('interested') },
           { key: 'not_interested', label: 'غير مهتم', value: outcomeCount('not_interested') },
           { key: 'no_answer', label: 'لا يرد', value: outcomeCount('no_answer') },
-          { key: 'reschedule', label: 'إعادة الجدولة', value: result.rescheduleDueToday },
-          { key: 'visit', label: 'زيارة مجدولة', value: result.today?.visits },
+          { key: 'reschedule', label: 'إعادة الجدولة اليوم', value: result.rescheduleDueToday ?? 0 },
+          { key: 'visit', label: 'زيارات اليوم', value: result.today?.visits ?? 0 },
         ]
       }).catch(() => {}).finally(() => { statsLoading.value = false }),
       lookupsService.get().then(result => {
