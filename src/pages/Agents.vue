@@ -33,18 +33,17 @@
       <button
         v-for="stat in stats"
         :key="stat.key"
-        :disabled="stat.key === 'visit'"
         class="bg-gray-50 rounded-xl border p-4 text-start transition-colors"
         :class="
           [
-            stat.key === 'visit' ? '!cursor-default' : '!cursor-pointer',
-            statusFilter === stat.key && stat.key !== 'visit'
+            '!cursor-pointer',
+            statusFilter === (stat.filterKey ?? stat.key) && stat.key !== ''
               ? 'is-filter-active'
               : 'border-transparent hover:border-gray-300'
           ]
         "
-        @click="stat.key !== 'visit' && toggleStatusFilter(stat.key)"
-        :aria-pressed="stat.key !== 'visit' && statusFilter === stat.key"
+        @click="toggleStatusFilter(stat.filterKey ?? stat.key)"
+        :aria-pressed="stat.key !== '' && statusFilter === (stat.filterKey ?? stat.key)"
       >
         <div class="w-8 h-8 rounded-lg flex items-center justify-center mb-2" :class="stat.iconBg">
           <component :is="stat.icon" :size="15" :class="stat.iconColor" />
@@ -213,12 +212,17 @@
               <td class="px-4 py-3 text-center tabular-nums text-gray-500 whitespace-nowrap">{{ call.lastContact }}</td>
               <td class="px-4 py-3 text-center tabular-nums text-gray-500" dir="ltr">{{ call.durationSec ?? '—' }}</td>
               <td class="px-4 py-3 text-center">
+                <div class="flex flex-col items-center gap-1">
                 <span
                   class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap"
                   :class="statusClass(call.status)"
                 >
                   {{ call.status }}
                 </span>
+                <span v-if="call.callStatus === 'not_interested' && call.rejectionReason" class="max-w-40 text-[11px] leading-4 text-red-600" :title="rejectionReasonLabel(call.rejectionReason)">
+                  {{ rejectionReasonLabel(call.rejectionReason) }}
+                </span>
+                </div>
               </td>
               <td class="px-4 py-3 text-center text-gray-500 max-w-55 truncate" :title="call.note">
                 {{ call.note }}
@@ -452,6 +456,7 @@
   const agentFilter = ref('')
   const statusFilter = ref('')
   const outcomeOptions = ref([])
+  const rejectionReasons = ref([])
   const currentPage = ref(1)
   const pageSize = ref(10)
 
@@ -478,7 +483,7 @@
     { key: 'not_interested', label: 'غير مهتم', value: null },
     { key: 'no_answer', label: 'لا يرد', value: null },
     { key: 'reschedule', label: 'إعادة الجدولة', value: null },
-    { key: 'visit', label: 'زيارة مجدولة', value: null },
+    { key: 'visit', filterKey: 'visit_scheduled', label: 'زيارة مجدولة', value: null },
   ])
 
   /*
@@ -508,6 +513,9 @@
     }
     statusFilter.value = statusFilter.value === key ? '' : key
     currentPage.value = 1
+  }
+  function rejectionReasonLabel(value) {
+    return rejectionReasons.value.find(reason => reason.value === value)?.label ?? value ?? '—'
   }
 
   const filteredCalls = computed(() => allCalls.value)
@@ -602,12 +610,13 @@
           { key: 'not_interested', label: 'غير مهتم', value: outcomeCount('not_interested') },
           { key: 'no_answer', label: 'لا يرد', value: outcomeCount('no_answer') },
           { key: 'reschedule', label: 'إعادة الجدولة', value: outcomeCount('reschedule') },
-          { key: 'visit', label: 'زيارات مجدولة', value: result.scheduledVisits },
+          { key: 'visit', filterKey: 'visit_scheduled', label: 'زيارات مجدولة', value: result.scheduledVisits },
         ]
       }).catch(() => {}).finally(() => { statsLoading.value = false }),
       lookupsService.get().then(result => {
         callTypes.value = result.projectTypes
-        outcomeOptions.value = result.callStatuses ?? []
+        outcomeOptions.value = result.callStatusFilters ?? []
+        rejectionReasons.value = result.rejectionReasons ?? []
       }).catch(() => {}),
       usersService.options({ role: 'call_center' }).then(response => {
         const body = response?.data ?? response

@@ -455,6 +455,35 @@
               </button>
             </div>
 
+            <div v-if="selectedOutcome === 'interested'" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div class="space-y-1.5 sm:col-span-2">
+                <Label for="customerNeed">احتياج العميل</Label>
+                <textarea id="customerNeed" v-model="customerNeed" :disabled="isSaving" rows="2" class="w-full rounded-xl border border-gray-200 bg-white p-3 text-sm" placeholder="اكتب احتياج العميل"></textarea>
+              </div>
+              <div class="space-y-1.5">
+                <Label for="visitArea">المنطقة<span class="text-red-500">*</span></Label>
+                <Input id="visitArea" v-model="visitArea" :disabled="isSaving" type="text" placeholder="أدخل المنطقة" />
+              </div>
+              <div class="space-y-1.5">
+                <Label for="bestVisitTime">أفضل وقت للزيارة<span class="text-red-500">*</span></Label>
+                <Input id="bestVisitTime" v-model="bestVisitTime" :disabled="isSaving" type="datetime-local" />
+              </div>
+            </div>
+
+            <div v-if="selectedOutcome === 'not_interested'" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div class="space-y-1.5">
+                <Label for="rejectionReason">سبب الرفض<span class="text-red-500">*</span></Label>
+                <select id="rejectionReason" v-model="rejectionReason" :disabled="isSaving" class="w-full rounded-xl border border-gray-200 bg-white p-3 text-sm">
+                  <option value="">اختر سبب الرفض</option>
+                  <option v-for="reason in rejectionReasons" :key="reason.value" :value="reason.value">{{ reason.label }}</option>
+                </select>
+                <p v-if="!rejectionReasons.length" class="text-xs text-amber-600">تعذّر تحميل أسباب الرفض من القوائم</p>
+              </div>
+              <div v-if="rejectionReason === 'other'" class="space-y-1.5 sm:col-span-2">
+                <Label for="rejectionNote">توضيح سبب الرفض</Label>
+                <textarea id="rejectionNote" v-model="rejectionNote" :disabled="isSaving" rows="2" class="w-full rounded-xl border border-gray-200 bg-white p-3 text-sm" placeholder="اكتب توضيحًا لسبب الرفض (اختياري)"></textarea>
+              </div>
+            </div>
 
               <div v-if="selectedOutcome === 'reschedule'" class="space-y-3 mt-6">
                 <p class="text-sm">موعد الاتصال القادم<span class="text-red-500">*</span></p>
@@ -563,6 +592,12 @@
   const callDirection = ref('outbound')
   const nextCallAt = ref('')
   const rescheduleReason = ref('')
+  const customerNeed = ref('')
+  const visitArea = ref('')
+  const bestVisitTime = ref('')
+  const rejectionReasons = ref([])
+  const rejectionReason = ref('')
+  const rejectionNote = ref('')
   const activeFilter = ref(permissions.can('callCenter.queue') ? 'customers' : 'reschedule')
   const isLoading = ref(true)
   const loadError = ref(null)
@@ -613,6 +648,7 @@
         if (types.length) projectTypes.value = types
         const labels = new Map((result.callOutcomes ?? []).map(item => [item.value, item.label]))
         callOutcomes.forEach(outcome => { if (labels.has(outcome.key)) outcome.label = labels.get(outcome.key) })
+        rejectionReasons.value = result.rejectionReasons ?? []
       }).catch(() => {}),
       (async () => {
         if (!permissions.can('customers.list|customers.create|customers.viewEdit')) return
@@ -813,6 +849,11 @@
     callDirection.value = 'outbound'
     nextCallAt.value = ''
     rescheduleReason.value = ''
+    customerNeed.value = ''
+    visitArea.value = ''
+    bestVisitTime.value = ''
+    rejectionReason.value = ''
+    rejectionNote.value = ''
   })
 
   async function loadHistory() {
@@ -939,6 +980,24 @@
       }
       payload.nextCallAt = nextDate.toISOString()
       payload.rescheduleReason = rescheduleReason.value.trim()
+    }
+    if (selectedOutcome.value === 'interested') {
+      const visitDate = new Date(bestVisitTime.value)
+      if (!visitArea.value.trim() || !bestVisitTime.value || !Number.isFinite(visitDate.getTime()) || visitDate.getTime() <= Date.now()) {
+        reportSaveError('أدخل المنطقة ووقت زيارة قادمًا صحيحًا')
+        return
+      }
+      payload.customerNeed = customerNeed.value.trim()
+      payload.area = visitArea.value.trim()
+      payload.bestVisitTime = visitDate.toISOString()
+    }
+    if (selectedOutcome.value === 'not_interested') {
+      if (!rejectionReason.value) {
+        reportSaveError('اختر سبب الرفض')
+        return
+      }
+      payload.rejectionReason = rejectionReason.value
+      if (rejectionReason.value === 'other' && rejectionNote.value.trim()) payload.rejectionNote = rejectionNote.value.trim()
     }
 
     const fields = editableCustomerFields(selectedCall.value)

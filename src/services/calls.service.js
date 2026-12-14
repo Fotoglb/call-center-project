@@ -48,6 +48,8 @@ function mapCall(item, queue = false) {
     callStatus: lead.callStatus ?? item.callStatus ?? item.outcome ?? '',
     date: item.date ?? (item.startedAt || item.createdAt ? new Date(item.startedAt ?? item.createdAt).toLocaleString('ar', { calendar: 'gregory', dateStyle: 'short', timeStyle: 'short' }) : '—'),
     note: item.resultNotes ?? item.note ?? '',
+    rejectionReason: item.rejectionReason ?? lead.rejectionReason ?? '',
+    rejectionReasonLabel: item.rejectionReasonLabel ?? lead.rejectionReasonLabel ?? '',
   }
 }
 

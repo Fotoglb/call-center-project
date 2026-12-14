@@ -2,6 +2,11 @@ const statusLabels = { new: 'عميل جديد', interested: 'مهتم', not_int
 const priorityLabels = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' }
 
 function entryView(record, category, index, at) {
+  const visitDescription = category === 'visits' ? String(record.description ?? '') : ''
+  const visitLines = visitDescription.split(/\r?\n/)
+  const visitNeed = record.customerNeed ?? record.requirements ?? visitLines.find(line => /^\s*الاحتياج\s*:/u.test(line))?.replace(/^\s*الاحتياج\s*:\s*/u, '') ?? ''
+  const visitArea = record.area ?? visitLines.find(line => /^\s*المنطقة\s*:/u.test(line))?.replace(/^\s*المنطقة\s*:\s*/u, '') ?? ''
+  const visitNote = record.note ?? record.notes ?? record.resultNotes ?? visitLines.filter(line => !/^\s*(الاحتياج|المنطقة)\s*:/u.test(line)).join('\n').trim()
   const rawDate = category === 'visits'
     ? record.scheduledAt ?? at ?? undefined
     : at ?? record.startedAt ?? record.uploadedAt ?? record.createdAt
@@ -21,10 +26,19 @@ function entryView(record, category, index, at) {
     category,
     visitStatus: category === 'visits' ? record.status ?? '' : '',
     visitTitle: category === 'visits' ? record.title ?? '' : '',
+    visitNeed,
+    visitArea,
+    visitNote,
+    visitType: category === 'visits' ? record.visitType ?? '' : '',
+    visitSyncStatus: category === 'visits' ? record.repzoSyncStatus ?? '' : '',
+    visitAgent: category === 'visits' ? record.userId?.name ?? record.agent?.name ?? '' : '',
     callData: category === 'calls' ? {
       leadId: typeof record.leadId === 'object' ? record.leadId?.id ?? record.leadId?._id : record.leadId,
       direction: record.direction, outcome: record.outcome, durationSec: record.durationSec,
       nextCallAt: record.nextCallAt, rescheduleReason: record.rescheduleReason,
+      rejectionReason: record.rejectionReason,
+      rejectionReasonLabel: record.rejectionReasonLabel,
+      rejectionNote: record.rejectionNote,
     } : null,
     title: category === 'calls' ? ({ outbound: 'مكالمة صادرة', inbound: 'مكالمة واردة' })[record.direction] ?? 'مكالمة'
       : category === 'visits' ? record.title ?? '—'
@@ -32,7 +46,7 @@ function entryView(record, category, index, at) {
       : category === 'messages' ? 'رسالة'
       : category === 'notes' ? 'ملاحظة'
       : record.action === 'lead_added' ? 'إضافة العميل' : ({ system: 'نشاط', visits: 'زيارة' })[category] ?? 'نشاط',
-    note: category === 'visits' ? record.description ?? ''
+    note: category === 'visits' ? visitNote
       : record.description ?? record.resultNotes ?? record.text ?? record.body ?? record.content ?? '',
     meta: category === 'visits' ? record.userId?.name ?? ''
       : record.userId?.name ?? record.uploadedBy?.name ?? '',
@@ -104,8 +118,18 @@ export function mapCustomerProfile(response) {
   const activities = {
     timeline: (Array.isArray(profile.timeline) ? profile.timeline : []).map((entry, index) => entryView(entry.data ?? {}, ({ activity: 'system', call: 'calls', message: 'messages', note: 'notes', visit: 'visits', document: 'documents' })[entry.type] ?? entry.type, index, entry.at))
   }
+  const callResult = profile.callResult
   for (const category of ['calls', 'visits', 'documents']) {
-    activities[category] = (Array.isArray(profile[category]) ? profile[category] : []).map((record, index) => entryView(record, category, index))
+    activities[category] = (Array.isArray(profile[category]) ? profile[category] : []).map((record, index) => {
+      const matchesCallResult = category === 'calls' && callResult?.at && record.startedAt === callResult.at && record.outcome === callResult.outcome
+      const data = matchesCallResult ? {
+        ...record,
+        rejectionReason: record.rejectionReason ?? callResult.rejectionReason,
+        rejectionReasonLabel: record.rejectionReasonLabel ?? callResult.rejectionReasonLabel,
+        rejectionNote: record.rejectionNote ?? callResult.rejectionNote,
+      } : record
+      return entryView(data, category, index)
+    })
   }
   return { customer, activities }
 }

@@ -26,15 +26,8 @@
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button
-          class="flex items-center gap-1.5 text-xs text-gray-600 border border-gray-200 rounded-lg px-3 py-2 hover:bg-gray-50 !cursor-pointer transition-colors"
-          @click="router.back()"
-        >
-          <ArrowRight :size="14" />
-          العودة
-        </button>
-        <button
           v-if="permissions.can('customers.viewEdit')"
-          class="flex items-center gap-1.5 text-xs font-semibold text-blue bg-sky-light border border-blue-200 rounded-lg px-3 py-2 hover:bg-sky-lighter !cursor-pointer transition-colors"
+          class="flex items-center gap-2 text-xs font-semibold text-blue bg-sky-light border border-blue-200 rounded-lg px-5 py-2 hover:bg-sky-lighter !cursor-pointer transition-colors"
           @click="
             router.push({
               name: 'AddCustomer',
@@ -46,17 +39,6 @@
         >
           <Pencil :size="14" />
           تعديل
-        </button>
-        <button
-          v-if="permissions.can('customers.viewEdit')"
-          type="button"
-          class="flex items-center gap-1.5 text-xs font-semibold text-white bg-blue rounded-lg px-3 py-2 hover:bg-blue-dark !cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          :disabled="isCompletingVisit || !visitToComplete"
-          :title="visitToComplete ? '' : 'لا توجد زيارة مجدولة غير مكتملة'"
-          @click="completeVisit"
-        >
-          <MapPin :size="14" />
-          {{ isCompletingVisit ? 'جارٍ تسجيل الزيارة...' : 'تمت الزيارة' }}
         </button>
       </div>
     </div>
@@ -215,24 +197,34 @@
 
           <!-- Timeline -->
           <div v-if="activeActivityTab === 'visits'" dir="rtl" class="max-h-[680px] space-y-4 overflow-y-auto px-6 pt-7 pb-[30px]">
-            <article v-for="visit in activityLog.visits" :key="visit.id" class="relative min-h-[154px] rounded-lg bg-[#fffbeb] p-4 text-[#92400e]">
-              <div class="flex h-full items-start justify-between gap-3">
-                <div class="flex min-w-0 flex-1 items-start gap-3">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#fef3c7] text-[#d97706]">
-                    <MapPin :size="20" />
-                  </span>
-                  <div class="min-w-0 flex-1 text-right">
-                    <h3 class="min-h-10 pe-20 text-[16px] font-medium leading-6">{{ visit.visitTitle || visit.title }}</h3>
-                    <p class="mt-3 min-h-6 text-[14px] leading-6">{{ visit.note }}</p>
-                    <p class="mt-3 text-[14px] leading-6 text-[#d97706]">
-                      <bdi>{{ visit.date }}</bdi><template v-if="visit.time"> - <bdi>{{ visit.time }}</bdi></template>
-                      <template v-if="visit.meta"> – <bdi>{{ visit.meta }}</bdi></template>
-                    </p>
-                  </div>
+            <article v-for="visit in activityLog.visits" :key="visit.id" class="rounded-xl bg-[#fffbeb] px-4 py-4 text-sm text-[#92400e] sm:px-5">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3 text-base font-medium leading-6">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#fef3c7] text-[#d97706]"><MapPin :size="20" /></span>
+                  <h3>{{ visit.visitTitle || visit.title }}</h3>
                 </div>
-                <span class="absolute end-4 top-4 rounded-lg bg-[#fef3c7] px-3 py-1 text-[12px] font-normal leading-5 text-[#d97706]">
-                  {{ ({ scheduled: 'مجدولة', confirmed: 'مؤكدة', pending: 'قيد التأكيد', done: 'مكتملة', completed: 'مكتملة', cancelled: 'ملغاة', canceled: 'ملغاة' })[visit.visitStatus] ?? visit.visitStatus ?? '—' }}
-                </span>
+                <span class="inline-flex shrink-0 rounded-lg bg-[#fef3c7] px-3 py-1 text-xs leading-5 text-[#d97706]">{{ visit.visitStatus || '—' }}</span>
+              </div>
+              <div class="mt-3 space-y-1 break-words text-sm leading-6 sm:text-[15px]">
+                <p>الاحتياج: <span class="whitespace-pre-line">{{ visit.visitNeed || '—' }}</span></p>
+                <p>المنطقة: {{ visit.visitArea || '—' }}</p>
+                <p>ملاحظة: <span class="whitespace-pre-line">{{ visit.visitNote || '—' }}</span></p>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm leading-6 text-[#d97706]">
+                <p class="min-w-0">
+                  <span>الموعد: </span><bdi>{{ visit.date }}</bdi><template v-if="visit.time"> – <bdi>{{ visit.time }}</bdi></template>
+                  <template v-if="visit.visitAgent"> <span class="mx-1">-</span>{{ visit.visitAgent }}</template>
+                </p>
+                <button
+                  v-if="permissions.can('customers.viewEdit') && visit.visitId && !['done', 'completed', 'cancelled', 'canceled'].includes(String(visit.visitStatus).toLowerCase())"
+                  type="button"
+                  class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#d97706] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#b45309] disabled:cursor-not-allowed disabled:opacity-50"
+                  :disabled="completingVisitId !== null"
+                  @click="completeVisit(visit)"
+                >
+                  <MapPin :size="14" />
+                  {{ completingVisitId === visit.visitId ? 'جارٍ تسجيل الزيارة...' : 'تمت الزيارة' }}
+                </button>
               </div>
             </article>
             <p v-if="!activityLog.visits.length" class="py-8 text-center text-sm text-gray-400">لا توجد زيارات</p>
@@ -256,7 +248,13 @@
                     </div>
                   </div>
                   <p v-if="entry.note || entry.duration !== null" class="mt-2 text-[14px] leading-6 text-[#999999]">
-                    <span v-if="entry.note">{{ entry.note }}</span><template v-if="entry.duration !== null">{{ entry.note ? '، ' : '' }}مدة المكالمة: <bdi>{{ entry.duration }}</bdi> ثانية</template>
+                    <span v-if="entry.note" class="whitespace-pre-line break-words">{{ entry.note }}</span><template v-if="entry.duration !== null">{{ entry.note ? '، ' : '' }}مدة المكالمة: <bdi>{{ entry.duration }}</bdi> ثانية</template>
+                  </p>
+                  <p v-if="entry.callData?.outcome === 'not_interested' && entry.callData?.rejectionReason" class="mt-2 whitespace-pre-line text-sm leading-6 text-[#999999]">
+                    سبب الرفض: {{ entry.callData.rejectionReason === 'other' && entry.callData.rejectionNote ? entry.callData.rejectionNote : (entry.callData.rejectionReasonLabel || rejectionReasonLabel(entry.callData.rejectionReason)) }}
+                  </p>
+                  <p v-if="entry.callData?.rejectionNote && entry.callData?.rejectionReason !== 'other'" class="mt-2 whitespace-pre-line text-sm leading-6 text-[#999999]">
+                    ملاحظة سبب الرفض: {{ entry.callData.rejectionNote }}
                   </p>
                   <p v-if="entry.meta" class="mt-2 text-[12px] leading-5 text-[#999999]">الموظف: {{ entry.meta }}</p>
                 </div>
@@ -364,12 +362,13 @@
     UserPlus
   } from '@lucide/vue'
   import { customersService } from '@/services/customers.service'
+  import { lookupsService } from '@/services/lookups.service'
   import { mapCustomerProfile, mapCustomerNote } from '@/utils/customerProfile'
   import { useNotification } from '@/composables/useNotification'
 
   const route = useRoute()
   const router = useRouter()
-  const isCompletingVisit = ref(false)
+  const completingVisitId = ref(null)
 
 
   const isLoading = ref(true)
@@ -395,24 +394,31 @@
   const activeActivityTab = ref('timeline')
   const newActivityNote = ref('')
   const activityLog = ref({ timeline: [], calls: [], visits: [], documents: [] })
-  const visitToComplete = computed(() => activityLog.value.visits.find(visit =>
-    visit.visitId && !['done', 'completed', 'cancelled', 'canceled'].includes(String(visit.visitStatus).toLowerCase())
-  ))
+  const rejectionReasons = ref([])
+  const visitStatuses = ref([])
+  function rejectionReasonLabel(value) {
+    return rejectionReasons.value.find(reason => reason.value === value)?.label ?? value
+  }
   const savingActivity = ref(false)
   const notification = useNotification()
-  async function completeVisit() {
-    if (isCompletingVisit.value || !permissions.can('customers.viewEdit')) return
-    isCompletingVisit.value = true
+  async function completeVisit(visit) {
+    if (completingVisitId.value !== null || !permissions.can('customers.viewEdit') || !visit?.visitId) return
+    completingVisitId.value = visit.visitId
     try {
-      if (!visitToComplete.value) return
-      const response = await customersService.completeVisit(String(visitToComplete.value.visitId))
+      if (!visitStatuses.value.length) {
+        const lookups = await lookupsService.get()
+        visitStatuses.value = lookups.visitStatuses ?? []
+      }
+      const doneStatus = visitStatuses.value.find(option => String(option?.value ?? '').toLowerCase() === 'done')?.value
+      if (!doneStatus) throw new Error('حالة إتمام الزيارة غير متاحة من الخادم')
+      const response = await customersService.completeVisit(String(visit.visitId), doneStatus)
       notification.success(response?.message || 'تم تسجيل الزيارة بنجاح')
       await loadCustomer()
       activeActivityTab.value = 'visits'
     } catch (error) {
       notification.error(error?.message || 'تعذّر تسجيل الزيارة')
     } finally {
-      isCompletingVisit.value = false
+      completingVisitId.value = null
     }
   }
   watch(() => route.params.id, () => {
@@ -461,7 +467,13 @@
   }
 
   watch(() => route.params.id, loadCustomer)
-  onMounted(loadCustomer)
+  onMounted(() => {
+    loadCustomer()
+    lookupsService.get().then(result => {
+      rejectionReasons.value = result.rejectionReasons ?? []
+      visitStatuses.value = result.visitStatuses ?? []
+    }).catch(() => {})
+  })
 
   const filteredActivity = computed(() => {
     return activityLog.value[activeActivityTab.value] ?? []

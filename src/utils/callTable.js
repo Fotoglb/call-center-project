@@ -8,5 +8,6 @@ export function mapCallTableRow(call) {
       ? new Date(call.nextCallAt).toLocaleString('ar', { calendar: 'gregory', dateStyle: 'short', timeStyle: 'short' })
       : '—',
     note: call.notes ?? call.note,
+    rejectionReason: call.rejectionReasonLabel ?? call.rejectionReason ?? '',
   }
 }

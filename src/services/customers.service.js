@@ -136,9 +136,10 @@ export const customersService = {
     return response
   },
 
-  async completeVisit(id) {
+  async completeVisit(id, status) {
     if (typeof id !== 'string' || !id.trim()) throw new Error('معرّف الزيارة مطلوب')
-    const response = await api.patch(ENDPOINTS.visits.update(id.trim()), { status: 'completed' })
+    if (typeof status !== 'string' || !status.trim()) throw new Error('حالة إتمام الزيارة غير متاحة')
+    const response = await api.patch(ENDPOINTS.visits.update(id.trim()), { status: status.trim() })
     if (response?.success === false) throw new Error(response.message || response.error || 'تعذّر تسجيل إتمام الزيارة')
     return response
   },
