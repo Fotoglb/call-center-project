@@ -134,7 +134,7 @@
       </div>
 
       <div v-stable-table class="overflow-x-auto">
-        <table class="w-full text-center text-xs">
+        <table class="w-full table-fixed text-center text-xs">
           <thead class="bg-gray-100 border-b border-gray-200">
             <tr>
               <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
@@ -158,10 +158,10 @@
               <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
                 مدة المكالمة (ثانية)
               </th>
-              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="w-[9%] text-center px-2 py-3 text-gray-500 font-medium whitespace-nowrap">
                 الحالة
               </th>
-              <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">
+              <th class="w-[14%] text-center px-2 py-3 text-gray-500 font-medium whitespace-nowrap">
                 ملاحظات
               </th>
             </tr>
@@ -211,11 +211,12 @@
               </td>
               <td class="px-4 py-3 text-center tabular-nums text-gray-500 whitespace-nowrap">{{ call.lastContact }}</td>
               <td class="px-4 py-3 text-center tabular-nums text-gray-500" dir="ltr">{{ call.durationSec ?? '—' }}</td>
-              <td class="px-4 py-3 text-center">
+              <td class="px-2 py-3 text-center">
                 <div class="flex flex-col items-center gap-1">
                 <span
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap"
+                  class="inline-flex max-w-full items-center px-1.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap"
                   :class="statusClass(call.status)"
+                  :title="call.status"
                 >
                   {{ call.status }}
                 </span>
@@ -224,7 +225,7 @@
                 </span>
                 </div>
               </td>
-              <td class="px-4 py-3 text-center text-gray-500 max-w-55 truncate" :title="call.note">
+              <td class="px-2 py-3 text-center text-gray-500 truncate" :title="call.note">
                 {{ call.note }}
               </td>
             </tr>
