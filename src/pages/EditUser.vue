@@ -78,7 +78,7 @@ async function saveUser() {
     notification.success(response?.message || 'تم تعديل بيانات المستخدم بنجاح')
     router.push({ name: 'Users' })
   } catch (err) {
-    error.value = err.status === 403 ? 'ليس لديك صلاحية تعديل بيانات المستخدم' : err.message || 'تعذّر حفظ التعديلات'
+    error.value = err?.message || 'تعذّر حفظ التعديلات'
   } finally {
     saving.value = false
   }

@@ -492,7 +492,7 @@
                   <Input id="nextCallAt" v-model="nextCallAt" :disabled="isSaving" type="datetime-local" />
                 </div>
                 <div class="space-y-1.5">
-                  <Label for="rescheduleReason">سبب إعادة الجدولة</Label>
+                  <Label for="rescheduleReason">سبب إعادة الجدولة<span class="text-red-500">*</span></Label>
                   <textarea id="rescheduleReason" v-model="rescheduleReason" :disabled="isSaving" rows="2" class="w-full" placeholder="اكتب ملاحظات العميل هنا ..."></textarea>
                 </div>
             </div>
@@ -1001,6 +1001,11 @@
     }
 
     const fields = editableCustomerFields(selectedCall.value)
+    if (!fields.fullName?.trim() || !fields.phone?.trim() || !fields.projectType?.trim()) {
+      reportSaveError('أكمل الاسم ورقم الجوال ونوع المشروع قبل الحفظ')
+      activeTab.value = 'data'
+      return
+    }
     const customerPatch = Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== originalCustomerFields.value[key]))
     if (Object.keys(customerPatch).length && !permissions.can('customers.viewEdit')) {
       reportSaveError('ليس لديك صلاحية تعديل بيانات العميل')

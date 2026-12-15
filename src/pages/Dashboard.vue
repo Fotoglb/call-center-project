@@ -4,7 +4,7 @@
   </div>
 
   <div v-else-if="loadError" class="flex flex-col items-center justify-center gap-3 py-24 text-center">
-    <p class="text-sm text-red-500">تعذر تحميل بيانات لوحة التحكم</p>
+    <p class="text-sm text-red-500">{{ loadError?.message || 'تعذر تحميل بيانات لوحة التحكم' }}</p>
     <button
       class="text-xs text-white bg-gray-900 rounded-lg px-4 py-2 cursor-pointer hover:bg-gray-700 transition-colors"
       @click="loadDashboard"
@@ -279,8 +279,8 @@
           newCustomers: rows.map(row => row.leads)
         }
         weeklyMessage.value = 'بيانات الأداء غير متاحة لهذه الفترة'
-      }).catch(() => {
-        if (active) weeklyMessage.value = 'تعذّر تحميل أداء المبيعات'
+      }).catch(error => {
+        if (active) weeklyMessage.value = error?.message || 'تعذّر تحميل أداء المبيعات'
       }),
       monthly.then(({ sources }) => {
         if (!active) return
@@ -288,8 +288,8 @@
           sourceId: row.sourceId, label: row.name, color: row.color, percent: row.percent
         }))
         sourceMessage.value = 'لا توجد بيانات'
-      }).catch(() => {
-        if (active) sourceMessage.value = 'تعذّر تحميل مصادر العملاء'
+      }).catch(error => {
+        if (active) sourceMessage.value = error?.message || 'تعذّر تحميل مصادر العملاء'
       }),
       reportsService.getEmployeePerformance(week).then(rows => {
         if (active) teamMessage.value = 'بيانات الأداء غير متاحة لهذه الفترة'
@@ -298,8 +298,8 @@
           calls: rows.map(row => row.calls),
           transfers: rows.map(row => row.conversions)
         }
-      }).catch(() => {
-        if (active) teamMessage.value = 'تعذّر تحميل أداء فريق المبيعات'
+      }).catch(error => {
+        if (active) teamMessage.value = error?.message || 'تعذّر تحميل أداء فريق المبيعات'
       })
     ])
   }, { immediate: true })
@@ -332,8 +332,8 @@
         }
         nextVisitPage++
       }
-    } catch {
-      visitError.value = 'تعذّر تحميل بقية الزيارات. اضغط عرض الكل للمحاولة مجددًا.'
+    } catch (error) {
+      visitError.value = error?.message || 'تعذّر تحميل بقية الزيارات. اضغط عرض الكل للمحاولة مجددًا.'
     } finally {
       loadingVisits.value = false
     }
@@ -523,11 +523,11 @@
         visitTotal.value = first.total ?? overview.visitTotal ?? null
         visitsHaveMore.value = first.items.length >= 10
         nextVisitPage = 2
-      } catch {
+      } catch (error) {
         upcomingVisits.value = []
         visitTotal.value = null
         visitsHaveMore.value = false
-        visitError.value = 'تعذّر تحميل الزيارات القادمة.'
+        visitError.value = error?.message || 'تعذّر تحميل الزيارات القادمة.'
       }
     } catch (err) {
       loadError.value = err

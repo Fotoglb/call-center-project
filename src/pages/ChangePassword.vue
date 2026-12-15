@@ -182,9 +182,7 @@ async function handleSubmit() {
       await router.replace({ name: 'Login' })
     }
   } catch (err) {
-    error.value = err?.status === 401
-      ? 'تصريح إعادة التعيين مفقود أو غير صالح. يلزم التحقق من الرمز وإعدادات المصادقة.'
-      : err?.message || 'تعذّر تغيير كلمة المرور'
+    error.value = err?.message || 'تعذّر تغيير كلمة المرور'
   } finally {
     isSubmitting.value = false
   }

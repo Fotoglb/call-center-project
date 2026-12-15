@@ -168,10 +168,13 @@
                 <label class="text-xs font-medium text-gray-700">تاريخ الإنشاء</label>
                 <div class="relative">
                   <input
-                    v-model="form.createdAt"
-                    type="date"
-                    class="w-full h-10 ps-4 pe-9 bg-white border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300 transition-colors"
+                    :value="todayDate"
+                    type="text"
+                    dir="ltr"
+                    disabled
+                    class="w-full h-10 pl-4 pr-10 !text-left bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-700"
                   />
+                  <CalendarDays :size="12" :stroke-width="1.25" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
                 </div>
                 <p v-if="errors.createdAt" class="text-xs text-red-500">{{ errors.createdAt }}</p>
               </div>
@@ -257,7 +260,7 @@
         <div class="customer-side-card bg-white rounded-2xl p-5">
           <h3 class="text-sm font-semibold text-gray-900 mb-3">الكشف عن النسخ المكررة</h3>
           <p class="text-xs text-gray-500 leading-relaxed">
-            تتم مطابقة أرقام الهواتف مباشرة مع السجل. ستظهر بيانات العملاء المحتملين المطابقة هنا فورًا لتجنب إنشاء بيانات مكررة.
+            يُفحص رقم الجوال عند حفظ العميل. إذا وُجد رقم مطابق فستظهر بياناته هنا.
           </p>
 
           <div v-if="duplicates.length > 0" class="mt-4 space-y-2">
@@ -310,6 +313,7 @@
     User,
     Mail,
     Phone,
+    CalendarDays,
     ChevronDown,
     CheckCircle
   } from '@lucide/vue'
@@ -318,6 +322,7 @@
   import { useEmployees } from '@/composables/useEmployees'
   import { useAuthStore } from '@/stores/auth.store'
   import { useNotification } from '@/composables/useNotification'
+  import { localDate } from '@/utils/reportDates'
 
   const router = useRouter()
   const route = useRoute()
@@ -327,6 +332,7 @@
   employeeLimit.value = 100
 
   const isEditMode = !!route.query.editId
+  const todayDate = localDate(new Date())
 
   const currentAgentName = computed(() => authStore.user?.name || '—')
   const currentAgentInitials = computed(() => (authStore.user?.name || '؟').slice(0, 2))
@@ -342,7 +348,6 @@
     priority: '',
     budget: '',
     assignedTo: '',
-    createdAt: new Date().toISOString().split('T')[0],
     isDraft: null,
     requirements: '',
     city: '',
@@ -392,7 +397,6 @@
         priority: lead.priority ?? '',
         budget: lead.budget ?? '',
         assignedTo: typeof lead.assignedTo === 'object' ? lead.assignedTo?.id ?? lead.assignedTo?._id ?? '' : lead.assignedTo ?? '',
-        createdAt: lead.createdAt ? String(lead.createdAt).slice(0, 10) : '',
         isDraft: typeof lead.isDraft === 'boolean' ? lead.isDraft : null,
         requirements: lead.requirements ?? '',
         city: lead.city ?? '',
@@ -425,32 +429,11 @@
     'المصدر والنوع مطلوبان.'
   ]
 
-  let duplicateCheckDebounce = null
-  let duplicateCheckVersion = 0
   function internationalPhone(value, countryCode) {
     const digits = value.trim().replace(/[\s()-]/g, '')
     return digits.startsWith('+') ? digits : `${countryCode}${digits.replace(/^0+/, '')}`
   }
-  watch(
-    () => [form.value.phone, form.value.countryCode],
-    ([val, countryCode]) => {
-      const version = ++duplicateCheckVersion
-      clearTimeout(duplicateCheckDebounce)
-      duplicates.value = []
-      const digits = val.trim().replace(/[\s()-]/g, '')
-      const phone = internationalPhone(val, countryCode)
-      if (!digits || !/^\+[1-9]\d{1,14}$/.test(phone)) return
-      if (isEditMode && phone === originalPhone.value) return
-      duplicateCheckDebounce = setTimeout(async () => {
-        try {
-          const result = await customersService.checkDuplicates(phone)
-          if (version === duplicateCheckVersion) duplicates.value = Array.isArray(result) ? result : []
-        } catch {
-          if (version === duplicateCheckVersion) duplicates.value = []
-        }
-      }, 300)
-    }
-  )
+  watch(() => [form.value.phone, form.value.countryCode], () => { duplicates.value = [] })
 
   function validate() {
     const e = {}
@@ -460,10 +443,6 @@
     else if (!/^\+[1-9]\d{1,14}$/.test(internationalPhone(form.value.phone, form.value.countryCode))) e.phone = 'أدخل رقم جوال دوليًا صحيحًا'
     if (!form.value.source) e.source = 'المصدر مطلوب'
     if (!projectTypes.value.includes(form.value.projectType)) e.projectType = 'اختر نوع مشروع العميل'
-    if (form.value.createdAt) {
-      const date = new Date(`${form.value.createdAt}T00:00:00.000Z`)
-      if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== form.value.createdAt) e.createdAt = 'أدخل تاريخًا صحيحًا'
-    }
     if (form.value.budget !== '' && (!Number.isFinite(Number(form.value.budget)) || Number(form.value.budget) < 0)) e.budget = 'أدخل ميزانية صحيحة لا تقل عن صفر'
     if (form.value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) {
       e.email = 'بريد إلكتروني غير صالح'
@@ -475,8 +454,6 @@
   async function handleSubmit(saveAsDraft = false) {
     if (isSubmitting.value || isLoadingCustomer.value || customerLoadError.value || !validate()) return
     isSubmitting.value = true
-    clearTimeout(duplicateCheckDebounce)
-    ++duplicateCheckVersion
     try {
       const payload = {
         fullName: form.value.name.trim(),
@@ -484,7 +461,7 @@
         email: form.value.email.trim(),
         sourceId: form.value.source,
         projectType: form.value.projectType,
-        ...(form.value.createdAt ? { createdAt: new Date(`${form.value.createdAt}T00:00:00.000Z`).toISOString() } : {}),
+        ...(!isEditMode ? { createdAt: new Date(`${todayDate}T00:00:00.000Z`).toISOString() } : {}),
         city: form.value.city,
         requirements: form.value.requirements,
         notes: form.value.notes,

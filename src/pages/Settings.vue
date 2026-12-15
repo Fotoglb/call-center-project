@@ -62,6 +62,10 @@ async function changePassword() {
   if (isSaving.value) return
   error.value = ''
   success.value = ''
+  if (!form.currentPassword.trim() || !form.password.trim() || !form.confirmPassword.trim()) {
+    error.value = 'أدخل كلمة المرور الحالية والجديدة وتأكيدها.'
+    return
+  }
   if (form.password !== form.confirmPassword) {
     error.value = 'كلمتا المرور الجديدتان غير متطابقتين.'
     return

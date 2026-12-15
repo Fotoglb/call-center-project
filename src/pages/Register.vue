@@ -282,7 +282,7 @@ async function handleSubmit() {
     })
     router.push({ name: 'Reports' })
   } catch (err) {
-    formError.value = err?.status === 403 ? 'ليس لديك صلاحية إنشاء حسابات' : err?.message || 'تعذّر إنشاء الحساب، حاول مرة أخرى'
+    formError.value = err?.message || 'تعذّر إنشاء الحساب، حاول مرة أخرى'
   } finally {
     isSubmitting.value = false
   }

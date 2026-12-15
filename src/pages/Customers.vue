@@ -90,6 +90,21 @@
             class="absolute inset-e-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
           />
         </div>
+        <div ref="dateRangeRef" class="relative shrink-0">
+          <button type="button" class="flex h-9 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-600 hover:border-gray-300" @click="showDatePicker = !showDatePicker">
+            <span>{{ dateRangeLabel }}</span><ChevronDown :size="12" />
+          </button>
+          <div v-if="showDatePicker" class="absolute start-0 top-full z-30 mt-2 w-52 space-y-2 rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
+            <label class="block text-xs text-gray-500">من تاريخ
+              <input v-model="draftDateFrom" type="date" :max="draftDateTo || undefined" class="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs text-gray-700 focus:outline-none focus:border-indigo-400" />
+            </label>
+            <label class="block text-xs text-gray-500">إلى تاريخ
+              <input v-model="draftDateTo" type="date" :min="draftDateFrom || undefined" class="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs text-gray-700 focus:outline-none focus:border-indigo-400" />
+            </label>
+            <p v-if="dateRangeError" role="alert" class="text-xs text-red-600">{{ dateRangeError }}</p>
+            <button type="button" class="w-full rounded-lg bg-gray-900 py-1.5 text-xs text-white hover:bg-gray-700" @click="applyDateRange">تطبيق</button>
+          </div>
+        </div>
         <button
           v-if="hasActiveFilter"
           class="text-xs text-red-500 hover:text-red-600 cursor-pointer px-2 py-2"
@@ -335,7 +350,6 @@
   import { customersService } from '@/services/customers.service'
   import { lookupsService } from '@/services/lookups.service'
   import { usersService } from '@/services/users.service'
-  import { customerDateRange } from '@/utils/customerDateRange'
   import { normalizeCustomerSearch } from '@/utils/customerSearch'
   import { useNotification } from '@/composables/useNotification'
   import { downloadBlob } from '@/utils/downloadFile'
@@ -431,32 +445,48 @@
   const pageSize = ref(10)
   const searchQuery = ref('')
 
-  const defaultFilters = { date: '', status: '', city: '', agent: '', source: '', projectType: '', businessType: '', isDraft: '' }
+  const defaultFilters = { from: '', to: '', status: '', city: '', agent: '', source: '', projectType: '', isDraft: '' }
   const activeFilters = ref({ ...defaultFilters })
+  const dateRangeRef = ref(null)
+  const showDatePicker = ref(false)
+  const draftDateFrom = ref('')
+  const draftDateTo = ref('')
+  const dateRangeError = ref('')
+  const dateRangeLabel = computed(() => activeFilters.value.from && activeFilters.value.to
+    ? `${activeFilters.value.from} - ${activeFilters.value.to}` : 'التاريخ : الكل')
+  watch(showDatePicker, open => {
+    if (!open) return
+    draftDateFrom.value = activeFilters.value.from
+    draftDateTo.value = activeFilters.value.to
+    dateRangeError.value = ''
+  })
+  function applyDateRange() {
+    if (!draftDateFrom.value || !draftDateTo.value || draftDateFrom.value > draftDateTo.value) {
+      dateRangeError.value = 'اختر تاريخ البداية والنهاية، على أن تكون البداية قبل النهاية أو مساوية لها.'
+      return
+    }
+    activeFilters.value.from = draftDateFrom.value
+    activeFilters.value.to = draftDateTo.value
+    showDatePicker.value = false
+  }
+  function closeDatePicker(event) {
+    if (dateRangeRef.value && !dateRangeRef.value.contains(event.target)) showDatePicker.value = false
+  }
 
   const meta = ref({
     sources: [],
     projectTypes: [],
-    businessTypes: [],
     cities: [],
     agents: [],
     statuses: [],
-    dateRanges: [
-      { value: 'today', label: 'اليوم' },
-      { value: 'yesterday', label: 'أمس' },
-      { value: 'week', label: 'آخر 7 أيام' },
-      { value: 'month', label: 'هذا الشهر' }
-    ]
   })
 
   const filters = computed(() => [
     { key: 'source', label: 'المصدر', options: meta.value.sources },
     { key: 'projectType', label: 'نوع المشروع', options: meta.value.projectTypes },
-    { key: 'businessType', label: 'نوع النشاط', options: meta.value.businessTypes },
     { key: 'agent', label: 'الموظف', options: meta.value.agents },
     { key: 'city', label: 'المدينة', options: meta.value.cities },
     { key: 'status', label: 'الحالة', options: meta.value.statuses },
-    { key: 'date', label: 'التاريخ', options: meta.value.dateRanges },
     {
       key: 'isDraft',
       label: 'مسودة',
@@ -480,10 +510,10 @@
       city: activeFilters.value.city || undefined,
       callStatus: activeFilters.value.status || undefined,
       projectType: activeFilters.value.projectType || undefined,
-      businessType: activeFilters.value.businessType || undefined,
       isDraft:
         activeFilters.value.isDraft === '' ? undefined : activeFilters.value.isDraft === 'true',
-      ...customerDateRange(activeFilters.value.date),
+      from: activeFilters.value.from || undefined,
+      to: activeFilters.value.to || undefined,
       page: currentPage.value,
       limit: pageSize.value
     }
@@ -556,7 +586,6 @@
       const result = await lookupsService.get()
       if (disposed) return false
       meta.value.projectTypes = result.projectTypes
-      meta.value.businessTypes = result.businessTypes
       meta.value.sources = result.sources
       meta.value.statuses = result.callStatuses
       return true
@@ -571,7 +600,7 @@
   const loadedFilters = new Set()
   const pendingFilters = new Map()
   function filterGroup(key) {
-    if (['source', 'projectType', 'businessType', 'status'].includes(key)) return 'lookups'
+    if (['source', 'projectType', 'status'].includes(key)) return 'lookups'
     if (key === 'agent' && permissions.can('employees.manage')) return 'employees'
     return ''
   }
@@ -641,12 +670,14 @@
   )
 
   onBeforeUnmount(() => {
+    document.removeEventListener('pointerdown', closeDatePicker)
     disposed = true
     clearTimeout(searchDebounce)
     cancelCustomerRequest()
   })
 
   onMounted(() => {
+    document.addEventListener('pointerdown', closeDatePicker)
     loadCustomers()
   })
 
@@ -695,6 +726,7 @@
 
   function clearFilters() {
     activeFilters.value = { ...defaultFilters }
+    showDatePicker.value = false
     searchQuery.value = ''
     currentPage.value = 1
   }

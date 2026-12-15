@@ -22,8 +22,21 @@ api.interceptors.request.use(config => {
   return config
 })
 
+function backendMessage(body) {
+  const fieldErrors = body?.errors && typeof body.errors === 'object'
+    ? Object.values(body.errors).flat().filter(value => typeof value === 'string' && value.trim()).join('، ') : ''
+  return [body?.message, fieldErrors, body?.error].find(value => typeof value === 'string' && value.trim())?.trim()
+}
+
 api.interceptors.response.use(
-  response => response.data,
+  response => {
+    if (response.data?.success === false) {
+      return Promise.reject(Object.assign(new Error(backendMessage(response.data) || 'تعذّر تنفيذ الطلب، يرجى المحاولة مرة أخرى'), {
+        status: response.status, details: response.data,
+      }))
+    }
+    return response.data
+  },
   error => {
     if (axios.isCancel(error) || error.code === 'ERR_CANCELED') return Promise.reject(error)
     if (error.permissionDenied) return Promise.reject(error)
@@ -34,16 +47,14 @@ api.interceptors.response.use(
     }
     const status = error.response?.status
     const body = error.response?.data
-    const fieldErrors = body?.errors && typeof body.errors === 'object'
-      ? Object.values(body.errors).flat().filter(value => typeof value === 'string').join('، ') : ''
-    const serverMessage = body?.message || fieldErrors || body?.error
-    const message = typeof serverMessage === 'string' ? serverMessage
-      : error.code === 'ECONNABORTED' ? 'انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى'
+    const serverMessage = backendMessage(body)
+    const message = serverMessage || (
+      error.code === 'ECONNABORTED' ? 'انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى'
         : !error.response ? 'تعذّر الاتصال بالخادم. تحقق من اتصال الإنترنت أو إعدادات CORS للخادم'
           : status === 401 ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة، أو انتهت صلاحية الجلسة'
             : status === 403 ? 'ليس لديك صلاحية لتنفيذ هذه العملية'
               : status === 429 ? 'محاولات كثيرة، يرجى الانتظار ثم المحاولة مرة أخرى'
-                : 'تعذّر تنفيذ الطلب، يرجى المحاولة مرة أخرى'
+                : 'تعذّر تنفيذ الطلب، يرجى المحاولة مرة أخرى')
     return Promise.reject(Object.assign(new Error(message), {
       status, code: error.code, details: error.response?.data,
     }))
