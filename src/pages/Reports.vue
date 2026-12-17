@@ -231,6 +231,7 @@
         v-for="(stat, index) in displayedStats"
         :key="stat.label"
         class="report-stat"
+        :aria-busy="isLoading"
       >
         <div class="report-stat-icon" :style="{ color: statStyles[index].color, backgroundColor: statStyles[index].background }">
           <component :is="statStyles[index].icon" :size="20" :stroke-width="1.5" aria-hidden="true" />
@@ -244,7 +245,10 @@
               : 'text-xs font-normal leading-5 text-gray-400'
           "
         >
-          {{ stat.value }}{{ typeof stat.value === 'number' ? stat.unit || '' : '' }}
+          <span v-if="isLoading && stat.value === ''" class="inline-flex items-center gap-1.5" role="status" aria-label="جارٍ تحميل القيمة">
+            <span v-for="dot in 3" :key="dot" class="h-1.5 w-1.5 animate-pulse rounded-full bg-black" aria-hidden="true" />
+          </span>
+          <template v-else>{{ stat.value }}{{ typeof stat.value === 'number' ? stat.unit || '' : '' }}</template>
         </p>
 
         <p class="report-stat-label" :title="stat.label">
@@ -1801,10 +1805,10 @@
   .report-export-actions > div > button { width: 160px; height: 36px; padding-inline: 12px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
   button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer !important; }
   .report-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; min-width: 0; }
-  .report-stat { min-width: 0; padding: 16px 20px 14px; container-type: inline-size; border-radius: 18px; background: white; display: flex; flex-direction: column; align-items: flex-start; text-align: start; }
+  .report-stat { min-width: 0; min-height: 142px; padding: 16px 20px 14px; container-type: inline-size; border-radius: 18px; background: white; display: flex; flex-direction: column; align-items: flex-start; text-align: start; }
   .report-stat-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-bottom: 8px; }
   .report-stat p { width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .report-stat-value { font-size: clamp(20px, 20cqi, 26px); line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .report-stat-value { height: 35px; display: flex; align-items: center; font-size: clamp(20px, 20cqi, 26px); line-height: 1.25; font-variant-numeric: tabular-nums; }
   .report-stat-label { margin-top: 10px; font-size: clamp(12px, 11cqi, 16px); font-weight: 400; line-height: 1.4; color: #111; }
   @media (max-width: 1023px) { .report-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 639px) {
