@@ -30,6 +30,7 @@ function mapCall(item, queue = false) {
     priority: ({ high: 'عالي الأهمية', medium: 'متوسط الأهمية', low: 'منخفض الأهمية' })[lead.priority ?? item.priority] ?? lead.priority ?? item.priority ?? '—',
     callAttempts: lead.callAttempts ?? item.callAttempts ?? null,
     isUnreachable: lead.isUnreachable === true || lead.isUnreachable === 'true' || item.isUnreachable === true || item.isUnreachable === 'true',
+    isOverdue: lead.isOverdue === true || lead.isOverdue === 'true' || item.isOverdue === true || item.isOverdue === 'true',
     tags: Array.isArray(item.tags) ? item.tags : [],
     updatedAt: item.updatedAt ?? lead.updatedAt ?? null,
     lastContactAt: lead.lastContactAt ?? item.lastContactAt ?? null,

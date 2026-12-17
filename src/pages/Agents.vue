@@ -186,7 +186,7 @@
               v-for="call in filteredCalls"
               :key="call.id"
               class="transition-colors"
-              :class="call.isUnreachable ? 'bg-[#ffffcc] hover:bg-[#ffffcc]' : 'hover:bg-gray-100'"
+              :class="call.isOverdue ? 'bg-red-50 hover:bg-red-100' : call.isUnreachable ? 'bg-[#ffffcc] hover:bg-[#ffffcc]' : 'hover:bg-gray-100'"
             >
               <td class="px-4 py-3 text-center">
                 <div

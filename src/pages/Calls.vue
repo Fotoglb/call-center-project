@@ -86,22 +86,19 @@
             v-for="call in filteredCalls"
             :key="call.id"
             class="queue-entry relative w-full flex items-start gap-3 px-3 py-4 transition-colors text-start cursor-pointer rounded-md border-r-4"
-            :class="selectedCallId === call.id ? 'bg-blue-light border-blue-dark' : 'border-transparent hover:bg-white'"
+            :class="[
+              selectedCallId === call.id ? 'border-blue-dark' : 'border-transparent',
+              selectedCallId === call.id ? 'bg-blue-light' : 'hover:bg-white'
+            ]"
             @click="selectCall(call)"
           >
-            <!-- Number badge -->
-            <div
-              class="text-sm shrink-0 text-gray-400"
-            >
-              {{ call.position ?? '—' }}
-            </div>
-
             <!-- Info -->
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-3">
-              <p class="text-base font-bold truncate text-gray-700">
-                {{ call.name }}
-              </p>
+              <div class="inline-flex min-w-0 max-w-full items-center gap-1.5" :class="call.isOverdue ? 'rounded-md bg-red-50 px-2 py-1' : ''">
+                <p class="min-w-0 truncate text-base font-bold text-gray-700">{{ call.name }}</p>
+                <TriangleAlert v-if="call.isOverdue" :size="16" class="shrink-0 text-red-500" aria-label="متأخر" />
+              </div>
               <span class="text-xs px-3 py-1.5 rounded-lg shrink-0" :class="call.callStatus === 'new' ? 'bg-emerald-50 text-emerald-600' : historyResultClass(call.lastResult)">{{ call.callStatus === 'new' ? 'جديد' : call.lastResult }}</span>
               </div>
               <p class="text-sm tabular-nums mt-2 text-end text-gray-600" dir="ltr">
@@ -175,12 +172,12 @@
         <template v-else>
           <!-- Customer Header + Tabs/Content Card -->
           <div class="call-customer-card shrink-0 bg-white rounded-2xl flex flex-col">
-            <div class="p-6 shrink-0">
-              <div class="flex items-start justify-between flex-wrap gap-3">
+            <div class="px-4 py-3 shrink-0">
+              <div class="flex items-center justify-between flex-wrap gap-2">
                 <!-- Info -->
-                <div class="flex min-w-0 max-w-full items-center gap-4">
+                <div class="flex min-w-0 max-w-full items-center gap-3">
                   <div
-                    class="w-16 h-16 rounded-xl border border-blue bg-blue-light flex items-center justify-center text-xl font-bold text-blue shrink-0"
+                    class="w-11 h-11 rounded-lg border border-blue bg-blue-light flex items-center justify-center text-base font-bold text-blue shrink-0"
                   >
                     {{ selectedCall.name.charAt(0) }}
                   </div>
@@ -211,10 +208,10 @@
                 </div>
 
                 <!-- Actions -->
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-1 shrink-0">
                   <button
                     v-if="permissions.can('customerProfile.view') && resultLeadId"
-                    class="flex shrink-0 items-center justify-center whitespace-nowrap text-xs text-gray-900 bg-slate-50 border border-slate-200 rounded-xl w-24 h-12 px-2 hover:bg-white !cursor-pointer transition-colors"
+                    class="flex shrink-0 items-center justify-center whitespace-nowrap text-xs text-gray-900 bg-slate-50 border border-slate-200 rounded-lg min-w-20 h-9 px-3 hover:bg-white !cursor-pointer transition-colors"
                     @click="
                       router.push({ name: 'CustomerProfile', params: { id: resultLeadId } })
                     "
@@ -259,15 +256,15 @@
                     <button type="button" class="mt-2 text-blue underline" @click="loadHistory">إعادة المحاولة</button>
                   </div>
                   <p v-else-if="!historyEntries.length" class="text-sm text-gray-500">لا توجد مكالمات في هذه الصفحة</p>
-                  <div v-for="entry in historyEntries" :key="entry.id" class="history-entry flex items-center gap-4 py-4">
+                  <div v-for="entry in historyEntries" :key="entry.id" class="history-entry flex items-center gap-3 py-4">
                     <!-- Icon -->
                     <div
-                      class="w-16 h-16 rounded-xl flex items-center justify-center shrink-0"
+                      class="w-11 h-11 rounded-lg flex items-center justify-center shrink-0"
                       :class="historyIconBg(entry.type)"
                     >
                       <component
                         :is="historyIcon(entry.type)"
-                        :size="24"
+                        :size="18"
                         :class="historyIconColor(entry.type)"
                       />
                     </div>
@@ -286,7 +283,6 @@
                             </div>
                           </div>
                           <p class="text-xs text-gray-500 leading-relaxed">{{ entry.note }}</p>
-                          <p class="text-xs text-gray-400 mt-1">بواسطة {{ entry.agent }}</p>
                         </div>
                         <div class="history-meta flex items-center gap-2 shrink-0">
                           <span
@@ -473,10 +469,17 @@
             <div v-if="selectedOutcome === 'not_interested'" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div class="space-y-1.5">
                 <Label for="rejectionReason">سبب الرفض<span class="text-red-500">*</span></Label>
-                <select id="rejectionReason" v-model="rejectionReason" :disabled="isSaving" class="w-full rounded-xl border border-gray-200 bg-white p-3 text-sm">
-                  <option value="">اختر سبب الرفض</option>
-                  <option v-for="reason in rejectionReasons" :key="reason.value" :value="reason.value">{{ reason.label }}</option>
-                </select>
+                <div class="relative">
+                  <button id="rejectionReason" type="button" :disabled="isSaving" aria-haspopup="listbox" :aria-expanded="showRejectionReasons" class="flex w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white p-3 text-right text-sm disabled:cursor-not-allowed disabled:opacity-60" @click="showRejectionReasons = !showRejectionReasons">
+                    <span>{{ rejectionReasons.find(reason => reason.value === rejectionReason)?.label || 'اختر سبب الرفض' }}</span>
+                    <ChevronDown :size="16" class="text-gray-400" />
+                  </button>
+                  <ul v-if="showRejectionReasons" role="listbox" aria-labelledby="rejectionReason" class="absolute inset-x-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+                    <li v-for="reason in rejectionReasons" :key="reason.value" role="option" :aria-selected="rejectionReason === reason.value">
+                      <button type="button" class="w-full cursor-pointer rounded-lg px-3 py-2 text-right text-sm hover:bg-gray-100" @click="rejectionReason = reason.value; showRejectionReasons = false">{{ reason.label }}</button>
+                    </li>
+                  </ul>
+                </div>
                 <p v-if="!rejectionReasons.length" class="text-xs text-amber-600">تعذّر تحميل أسباب الرفض من القوائم</p>
               </div>
               <div v-if="rejectionReason === 'other'" class="space-y-1.5 sm:col-span-2">
@@ -552,6 +555,7 @@
     PhoneOff,
     Plus,
     ArrowLeft,
+    TriangleAlert,
     ChevronDown
   } from '@lucide/vue'
   import Input from '@/components/ui/Input.vue'
@@ -597,6 +601,7 @@
   const bestVisitTime = ref('')
   const rejectionReasons = ref([])
   const rejectionReason = ref('')
+  const showRejectionReasons = ref(false)
   const rejectionNote = ref('')
   const activeFilter = ref(permissions.can('callCenter.queue') ? 'customers' : 'reschedule')
   const isLoading = ref(true)
