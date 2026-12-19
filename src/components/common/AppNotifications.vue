@@ -31,7 +31,7 @@
             <dl v-if="n.details?.length" class="mt-3 space-y-2">
               <div v-for="detail in n.details" :key="detail.label">
                 <dt class="text-xs font-medium">{{ detail.label }}</dt>
-                <dd class="select-text break-all whitespace-pre-wrap" dir="ltr">{{ detail.value }}</dd>
+                <dd class="select-text break-all whitespace-pre-wrap" :class="detail.emphasis ? 'font-semibold text-slate-900' : ''" dir="ltr">{{ detail.value }}</dd>
               </div>
             </dl>
           </div>

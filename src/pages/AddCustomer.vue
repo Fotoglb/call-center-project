@@ -97,7 +97,7 @@
                       dir="rtl"
                       placeholder="أدخل رقم الجوال"
                       class="w-full h-10 ps-9 pe-4 text-right bg-white border rounded-xl text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300 transition-colors"
-                      :class="errors.phone ? 'border-red-300' : 'border-gray-200'"
+                      :class="errors.phone || duplicateError ? 'border-red-300' : 'border-gray-200'"
                     />
                     <Phone
                       :size="14"
@@ -106,6 +106,8 @@
                   </div>
                 </div>
                 <p v-if="errors.phone" class="text-xs text-red-500">{{ errors.phone }}</p>
+                <p v-else-if="duplicateError" class="text-xs text-red-500" role="alert">{{ duplicateError }}</p>
+                <p v-else-if="checkingDuplicate" class="text-xs text-gray-500" role="status">جارٍ التحقق من رقم الجوال...</p>
               </div>
 
               <div class="space-y-1.5">
@@ -305,7 +307,7 @@
 </template>
 
 <script setup>
-  import { ref, computed, watch, onMounted } from 'vue'
+  import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import {
     ArrowRight,
@@ -360,6 +362,10 @@
   const customerLoadError = ref('')
   const originalPhone = ref('')
   const duplicates = ref([])
+  const duplicateError = ref('')
+  const checkingDuplicate = ref(false)
+  let duplicateTimer = null
+  let duplicateRequestVersion = 0
 
   const sourceOptions = ref([])
   const projectTypes = ref([])
@@ -433,14 +439,42 @@
     const digits = value.trim().replace(/[\s()-]/g, '')
     return digits.startsWith('+') ? digits : `${countryCode}${digits.replace(/^0+/, '')}`
   }
-  watch(() => [form.value.phone, form.value.countryCode], () => { duplicates.value = [] })
+  watch(() => [form.value.phone, form.value.countryCode], () => {
+    clearTimeout(duplicateTimer)
+    const requestVersion = ++duplicateRequestVersion
+    duplicates.value = []
+    duplicateError.value = ''
+    checkingDuplicate.value = false
+    if (isLoadingCustomer.value || !form.value.phone.trim()) return
+    const phone = internationalPhone(form.value.phone, form.value.countryCode)
+    if (!/^\+[1-9]\d{7,14}$/.test(phone) || (isEditMode && phone === originalPhone.value)) return
+
+    duplicateTimer = setTimeout(async () => {
+      checkingDuplicate.value = true
+      try {
+        const matches = await customersService.checkDuplicates(phone)
+        if (requestVersion !== duplicateRequestVersion) return
+        const otherCustomers = matches.filter(customer => !isEditMode || (customer?.id ?? customer?._id) !== route.query.editId)
+        duplicates.value = otherCustomers
+        if (otherCustomers.length) duplicateError.value = 'رقم الجوال مسجل لعميل آخر؛ لا يمكن حفظه مرة أخرى'
+      } catch (error) {
+        if (requestVersion === duplicateRequestVersion) duplicateError.value = error?.message || 'تعذّر فحص تكرار رقم الجوال'
+      } finally {
+        if (requestVersion === duplicateRequestVersion) checkingDuplicate.value = false
+      }
+    }, 650)
+  })
+  onBeforeUnmount(() => {
+    clearTimeout(duplicateTimer)
+    duplicateRequestVersion++
+  })
 
   function validate() {
     const e = {}
     if (!form.value.name.trim()) e.name = 'الاسم مطلوب'
     else if (form.value.name.trim().length < 3) e.name = 'الاسم يجب أن يكون 3 أحرف على الأقل'
     if (!form.value.phone.trim()) e.phone = 'رقم الجوال مطلوب'
-    else if (!/^\+[1-9]\d{1,14}$/.test(internationalPhone(form.value.phone, form.value.countryCode))) e.phone = 'أدخل رقم جوال دوليًا صحيحًا'
+    else if (!/^\+[1-9]\d{7,14}$/.test(internationalPhone(form.value.phone, form.value.countryCode))) e.phone = 'أدخل رقم جوال دوليًا صحيحًا'
     if (!form.value.source) e.source = 'المصدر مطلوب'
     if (!projectTypes.value.includes(form.value.projectType)) e.projectType = 'اختر نوع مشروع العميل'
     if (form.value.budget !== '' && (!Number.isFinite(Number(form.value.budget)) || Number(form.value.budget) < 0)) e.budget = 'أدخل ميزانية صحيحة لا تقل عن صفر'
@@ -453,6 +487,10 @@
 
   async function handleSubmit(saveAsDraft = false) {
     if (isSubmitting.value || isLoadingCustomer.value || customerLoadError.value || !validate()) return
+    clearTimeout(duplicateTimer)
+    duplicateRequestVersion++
+    checkingDuplicate.value = false
+    duplicateError.value = ''
     isSubmitting.value = true
     try {
       const payload = {

@@ -39,21 +39,23 @@
       <div v-stable-table class="overflow-x-auto">
         <table class="employees-table w-full text-right text-sm">
           <thead class="border-b border-gray-100 text-xs text-gray-500">
-            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'المسمى الوظيفي', 'الحالة', 'الإجراءات']" :key="label" class="p-4 text-right font-medium">{{ label }}</th></tr>
+            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'المسمى الوظيفي', 'الحالة', 'آخر دخول', 'الإجراءات']" :key="label" class="p-4 text-right font-medium">{{ label }}</th></tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
-            <tr v-if="loading"><td colspan="6" class="p-10 text-center text-gray-400">جارٍ تحميل الموظفين...</td></tr>
-            <tr v-else-if="error"><td colspan="6" class="p-8 text-center"><p role="alert" class="text-red-500">{{ error }}</p><button class="mt-3 text-blue" @click="loadEmployees">إعادة المحاولة</button></td></tr>
-            <tr v-else-if="!employees.length"><td colspan="6" class="p-10 text-center text-gray-400">لا توجد بيانات</td></tr>
+            <tr v-if="loading"><td colspan="7" class="p-10 text-center text-gray-400">جارٍ تحميل الموظفين...</td></tr>
+            <tr v-else-if="error"><td colspan="7" class="p-8 text-center"><p role="alert" class="text-red-500">{{ error }}</p><button class="mt-3 text-blue" @click="loadEmployees">إعادة المحاولة</button></td></tr>
+            <tr v-else-if="!employees.length"><td colspan="7" class="p-10 text-center text-gray-400">لا توجد بيانات</td></tr>
             <tr v-for="(user, index) in employees" v-else :key="user.id ?? user._id ?? index" class="hover:bg-gray-50">
               <td dir="rtl" class="p-4 text-right font-medium"><div dir="rtl" class="flex justify-start items-center gap-2"><span aria-hidden="true" class="h-2.5 w-2.5 shrink-0 rounded-full" :class="user.isInactive === true ? 'bg-green-500' : 'bg-gray-400'"></span><span>{{ user.name || '—' }}</span></div></td>
               <td class="p-4 text-right text-gray-500"><bdi>{{ user.email || '—' }}</bdi></td>
               <td class="p-4 text-right text-gray-500"><bdi dir="ltr">{{ user.phone || '—' }}</bdi></td>
               <td class="p-4 text-right text-gray-600">{{ roleLabel(user.role) }}</td>
               <td class="p-4"><span :class="user.status === 'inactive' ? 'bg-gray-100 text-gray-600' : 'bg-green-50 text-green-700'" class="inline-flex rounded-full px-2.5 py-1 text-xs">{{ user.status === 'inactive' ? 'غير نشط' : 'نشط' }}</span></td>
+              <td class="p-4 text-right text-gray-500 whitespace-nowrap"><bdi>{{ lastLoginLabel(user) }}</bdi></td>
               <td class="p-4 text-right"><div class="flex items-center justify-start gap-3">
                 <RouterLink :to="{ name: 'EditUser', params: { id: user.id ?? user._id } }" class="text-blue transition-colors hover:text-blue-dark" title="تعديل" aria-label="تعديل المستخدم"><Pencil :size="14" /></RouterLink>
-                <button type="button" :disabled="deletingId !== null" class="user-delete-button text-red transition-colors hover:text-red-dark disabled:opacity-50" :title="deletingId === (user.id ?? user._id) ? 'جارٍ الحذف...' : 'حذف'" aria-label="حذف المستخدم" @click="confirmUser = user"><Trash2 :size="14" /></button>
+                <button type="button" :disabled="resettingId !== null || deletingId !== null || !(user.id ?? user._id)" class="text-blue transition-colors hover:text-blue-dark disabled:opacity-50" :aria-label="`إعادة تعيين كلمة مرور ${user.name || 'المستخدم'}`" @mouseenter="showResetTooltip" @mouseleave="hideResetTooltip" @focus="showResetTooltip" @blur="hideResetTooltip" @click="hideResetTooltip(); confirmResetUser = user"><KeyRound :size="14" /></button>
+                <button type="button" :disabled="deletingId !== null || resettingId !== null" class="user-delete-button text-red transition-colors hover:text-red-dark disabled:opacity-50" :title="deletingId === (user.id ?? user._id) ? 'جارٍ الحذف...' : 'حذف'" aria-label="حذف المستخدم" @click="confirmUser = user"><Trash2 :size="14" /></button>
               </div></td>
             </tr>
           </tbody>
@@ -78,6 +80,10 @@
       </div>
     </div>
     <ConfirmDialog v-model="showConfirm" title="تأكيد حذف المستخدم" :message="`هل تريد حذف ${confirmUser?.name || 'هذا المستخدم'}؟ لا يمكن التراجع عن هذا الإجراء.`" :loading="deletingId !== null" @confirm="deleteUser" />
+    <ConfirmDialog v-model="showResetConfirm" title="إعادة تعيين كلمة المرور" :message="`هل تريد إعادة تعيين كلمة مرور ${confirmResetUser?.name || 'هذا المستخدم'}؟`" confirm-text="إعادة تعيين" :loading="resettingId !== null" @confirm="resetUserPassword" />
+    <Teleport to="body">
+      <div v-if="resetTooltip" role="tooltip" dir="rtl" class="pointer-events-none fixed z-[120] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1.5 text-xs text-white shadow-lg" :style="{ left: `${resetTooltip.left}px`, top: `${resetTooltip.top}px` }">إعادة تعيين كلمة المرور</div>
+    </Teleport>
   </div>
 </template>
 
@@ -86,16 +92,22 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useEmployees } from '@/composables/useEmployees'
 import { usersService } from '@/services/users.service'
+import { useNotification } from '@/composables/useNotification'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
-import { ChevronLeft, ChevronRight, Pencil, Trash2 } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, KeyRound, Pencil, Trash2 } from '@lucide/vue'
 
 const auth = useAuthStore()
+const notification = useNotification()
 const { filters, page, limit, employees, totalEmployees, loading, error, applyFilters, resetFilters, loadEmployees, changePage, goToPage } = useEmployees()
 const confirmUser = ref(null)
+const confirmResetUser = ref(null)
 const deletingId = ref(null)
+const resettingId = ref(null)
 const actionError = ref('')
 const actionSuccess = ref('')
+const resetTooltip = ref(null)
 const showConfirm = computed({ get: () => Boolean(confirmUser.value), set: value => { if (!value) confirmUser.value = null } })
+const showResetConfirm = computed({ get: () => Boolean(confirmResetUser.value), set: value => { if (!value) confirmResetUser.value = null } })
 watch(limit, applyFilters)
 watch([() => filters.role, () => filters.status], applyFilters)
 let searchTimer
@@ -103,7 +115,7 @@ watch(() => filters.q, () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(applyFilters, 100)
 })
-onUnmounted(() => clearTimeout(searchTimer))
+onUnmounted(() => { clearTimeout(searchTimer); hideResetTooltip() })
 const totalPages = computed(() => totalEmployees.value === null ? page.value : Math.max(1, Math.ceil(totalEmployees.value / limit.value)))
 const visiblePages = computed(() => {
   const total = totalPages.value
@@ -125,6 +137,47 @@ function roleLabel(role) {
     call_center: 'موظف الكول سنتر',
     data_entry: 'موظف إدخال بيانات',
   })[role] || role || '—'
+}
+
+function lastLoginLabel(user) {
+  const value = user.lastLoginAt ?? user.lastLogin
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleString('ar', { calendar: 'gregory', dateStyle: 'short', timeStyle: 'short' })
+    : '—'
+}
+
+function showResetTooltip(event) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  resetTooltip.value = { left: Math.max(100, Math.min(window.innerWidth - 100, rect.left + rect.width / 2)), top: rect.top - 8 }
+}
+
+function hideResetTooltip() {
+  resetTooltip.value = null
+}
+
+async function resetUserPassword() {
+  if (!confirmResetUser.value || resettingId.value !== null) return
+  const user = confirmResetUser.value
+  const id = String(user.id ?? user._id ?? '')
+  if (!id) return
+  resettingId.value = id
+  actionError.value = ''
+  actionSuccess.value = ''
+  try {
+    const response = await usersService.resetPassword(id)
+    const temporaryPassword = response?.data?.temporaryPassword
+    notification.success(response?.message || 'تمت إعادة تعيين كلمة المرور بنجاح', {
+      duration: 0,
+      details: temporaryPassword ? [{ label: 'كلمة المرور المؤقتة الجديدة', value: temporaryPassword, emphasis: true }] : []
+    })
+  } catch (err) {
+    actionError.value = err?.message || 'تعذّرت إعادة تعيين كلمة المرور'
+  } finally {
+    resettingId.value = null
+    confirmResetUser.value = null
+  }
 }
 
 async function deleteUser() {
