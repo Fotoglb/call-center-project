@@ -1,5 +1,5 @@
 <template>
-  <div class="customers-page space-y-5">
+  <div class="customers-page min-w-0 space-y-5">
     <!-- Actions + Filters Card -->
     <div class="bg-white border border-gray-100 rounded-2xl p-5 space-y-4">
       <div class="sm:flex sm:space-y-0 space-y-3 items-start justify-between">
@@ -116,9 +116,9 @@
     </div>
 
     <!-- Table Card -->
-    <div class="bg-white border border-gray-100 rounded-xl overflow-hidden">
-      <div v-stable-table class="overflow-x-auto">
-        <table class="w-full text-xs text-center">
+    <div class="min-w-0 max-w-full bg-white border border-gray-100 rounded-xl overflow-hidden">
+      <div v-stable-table class="max-w-full overflow-x-auto overscroll-x-contain" tabindex="0" aria-label="جدول العملاء، مرر أفقيًا لعرض جميع الأعمدة">
+        <table class="w-full min-w-[1100px] xl:min-w-0 text-xs text-center xl:[&_th]:px-2 xl:[&_td]:px-2">
           <thead class="bg-white border-b border-gray-200">
             <tr>
               <th class="text-center px-4 py-3 text-gray-900 font-semibold whitespace-nowrap">
@@ -179,7 +179,7 @@
                     @click="router.push({ name: 'CustomerProfile', params: { id: customer.id } })"
                   >
                     <span
-                      class="block w-[104px] shrink-0 truncate font-medium text-gray-800 hover:text-indigo-600 hover:underline transition-colors"
+                      class="block max-w-[104px] min-w-0 truncate font-medium text-gray-800 hover:text-indigo-600 hover:underline transition-colors"
                       :title="customer.name"
                       >{{ customer.name || '—' }}</span
                     >
@@ -189,7 +189,7 @@
                 <td class="w-32 max-w-[140px] truncate px-2 py-3 text-gray-900 tabular-nums" dir="ltr" :title="customer.email || '—'">{{ customer.email || '—' }}</td>
                 <td class="px-4 py-3">
                   <span
-                    class="inline-block w-32 truncate align-middle text-center px-2 py-0.5 rounded text-xs font-medium"
+                    class="inline-block max-w-32 min-w-0 truncate align-middle text-center px-2 py-0.5 rounded text-xs font-medium"
                     :style="sourceStyle(customer.sourceColor)"
                     :title="
                       meta.sources.find(source => source.value === customer.sourceId)?.label ||

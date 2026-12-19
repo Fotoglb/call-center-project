@@ -1,5 +1,5 @@
 <template>
-  <div class="call-history space-y-5" dir="rtl">
+  <div class="call-history min-w-0 space-y-5" dir="rtl">
     <!-- Page Header -->
     <div class="md:flex md:space-y-0 space-y-3 items-start justify-between">
       <div>
@@ -54,7 +54,7 @@
     </div>
 
     <!-- Table Card -->
-    <div class="history-table rounded-xl overflow-hidden">
+    <div class="history-table min-w-0 max-w-full rounded-xl overflow-hidden">
       <!-- Toolbar: search + filters (rightmost in RTL) beside Excel/PDF export (leftmost) -->
       <div
         class="flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-200 flex-wrap"
@@ -133,8 +133,8 @@
         </div>
       </div>
 
-      <div v-stable-table class="overflow-x-auto">
-        <table class="w-full table-fixed text-center text-xs">
+      <div v-stable-table class="max-w-full overflow-x-auto overscroll-x-contain" tabindex="0" aria-label="جدول سجل المكالمات، مرر أفقيًا لعرض جميع الأعمدة">
+        <table class="w-full min-w-[1050px] xl:min-w-0 table-fixed text-center text-xs">
           <thead class="bg-gray-100 border-b border-gray-200">
             <tr>
               <th class="text-center px-4 py-3 text-gray-500 font-medium whitespace-nowrap">

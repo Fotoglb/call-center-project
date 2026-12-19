@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5" dir="rtl">
+  <div class="min-w-0 space-y-5" dir="rtl">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-gray-900">الموظفون</h1>
@@ -35,9 +35,9 @@
 
     <p v-if="actionError" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-600">{{ actionError }}</p>
     <p v-if="actionSuccess" role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ actionSuccess }}</p>
-    <div class="overflow-hidden rounded-2xl bg-white">
-      <div v-stable-table class="overflow-x-auto">
-        <table class="employees-table w-full text-right text-sm">
+    <div class="min-w-0 max-w-full overflow-hidden rounded-2xl bg-white">
+      <div v-stable-table class="max-w-full overflow-x-auto overscroll-x-contain" tabindex="0" aria-label="جدول الموظفين، مرر أفقيًا لعرض جميع الأعمدة">
+        <table class="employees-table w-full min-w-[920px] xl:min-w-0 text-right text-sm">
           <thead class="border-b border-gray-100 text-xs text-gray-500">
             <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'المسمى الوظيفي', 'الحالة', 'آخر دخول', 'الإجراءات']" :key="label" class="p-4 text-right font-medium">{{ label }}</th></tr>
           </thead>
@@ -204,7 +204,7 @@ async function deleteUser() {
 .employees-table th,
 .employees-table td {
   text-align: right !important;
-  padding-inline: 24px;
+  padding-inline: clamp(10px, 1.5vw, 24px);
 }
 
 .employees-table td[colspan] {

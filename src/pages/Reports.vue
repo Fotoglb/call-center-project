@@ -491,8 +491,8 @@
         </p>
       </div>
 
-      <div v-stable-table class="overflow-x-auto">
-        <table class="w-full min-w-262.5 text-xs">
+      <div v-stable-table class="max-w-full overflow-x-auto overscroll-x-contain" tabindex="0" aria-label="جدول أداء الموظفين، مرر أفقيًا لعرض جميع الأعمدة">
+        <table class="w-full min-w-262.5 xl:min-w-0 text-xs">
           <thead class="border-b border-gray-100 bg-white">
             <tr>
               <th class="whitespace-nowrap px-4 py-3 text-start font-medium text-gray-500">
