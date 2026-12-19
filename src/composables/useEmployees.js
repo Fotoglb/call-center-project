@@ -19,13 +19,15 @@ const actionSuccess = ref('')
 let disposed = false
 let requestVersion = 0
 
-async function loadEmployees() {
+async function loadEmployees({ keepRows = false } = {}) {
   if (!auth.can('employees.manage')) { employees.value = []; return }
   const version = ++requestVersion
-  loading.value = true
-  error.value = ''
-  employees.value = []
-  totalEmployees.value = null
+  if (!keepRows) {
+    loading.value = true
+    error.value = ''
+    employees.value = []
+    totalEmployees.value = null
+  }
   try {
     const response = await usersService.list({ ...appliedFilters, page: page.value, limit: limit.value })
     if (version !== requestVersion) return
@@ -40,9 +42,12 @@ async function loadEmployees() {
     const numericTotal = typeof rawTotal === 'string' && /^\d+$/.test(rawTotal) ? Number(rawTotal) : rawTotal
     totalEmployees.value = Number.isSafeInteger(numericTotal) && numericTotal >= 0 ? numericTotal : null
   } catch (err) {
-    if (version === requestVersion) error.value = err.status === 403 ? 'ليس لديك صلاحية عرض الموظفين' : err.message || 'تعذّر تحميل الموظفين'
+    if (version === requestVersion) {
+      if (keepRows) throw err
+      error.value = err.status === 403 ? 'ليس لديك صلاحية عرض الموظفين' : err.message || 'تعذّر تحميل الموظفين'
+    }
   } finally {
-    if (version === requestVersion) loading.value = false
+    if (version === requestVersion && !keepRows) loading.value = false
   }
 }
 function applyFilters() {

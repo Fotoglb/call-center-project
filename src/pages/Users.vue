@@ -39,7 +39,7 @@
       <div v-stable-table class="max-w-full overflow-x-auto overscroll-x-contain" tabindex="0" aria-label="جدول الموظفين، مرر أفقيًا لعرض جميع الأعمدة">
         <table class="employees-table w-full min-w-[920px] xl:min-w-0 text-right text-sm">
           <thead class="border-b border-gray-100 text-xs text-gray-500">
-            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'المسمى الوظيفي', 'الحالة', 'آخر دخول', 'الإجراءات']" :key="label" class="p-4 text-right font-medium">{{ label }}</th></tr>
+            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'المسمى الوظيفي', 'الحالة', 'آخر دخول', 'الإجراءات']" :key="label" class="p-4 font-medium" :class="label === 'الإجراءات' ? 'text-center' : 'text-right'">{{ label }}</th></tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr v-if="loading"><td colspan="7" class="p-10 text-center text-gray-400">جارٍ تحميل الموظفين...</td></tr>
@@ -54,8 +54,9 @@
               <td class="p-4 text-right text-gray-500 whitespace-nowrap"><bdi>{{ lastLoginLabel(user) }}</bdi></td>
               <td class="p-4 text-right"><div class="flex items-center justify-start gap-3">
                 <RouterLink :to="{ name: 'EditUser', params: { id: user.id ?? user._id } }" class="text-blue transition-colors hover:text-blue-dark" title="تعديل" aria-label="تعديل المستخدم"><Pencil :size="14" /></RouterLink>
-                <button type="button" :disabled="resettingId !== null || deletingId !== null || !(user.id ?? user._id)" class="text-blue transition-colors hover:text-blue-dark disabled:opacity-50" :aria-label="`إعادة تعيين كلمة مرور ${user.name || 'المستخدم'}`" @mouseenter="showResetTooltip" @mouseleave="hideResetTooltip" @focus="showResetTooltip" @blur="hideResetTooltip" @click="hideResetTooltip(); confirmResetUser = user"><KeyRound :size="14" /></button>
-                <button type="button" :disabled="deletingId !== null || resettingId !== null" class="user-delete-button text-red transition-colors hover:text-red-dark disabled:opacity-50" :title="deletingId === (user.id ?? user._id) ? 'جارٍ الحذف...' : 'حذف'" aria-label="حذف المستخدم" @click="confirmUser = user"><Trash2 :size="14" /></button>
+                <button type="button" :disabled="resettingId !== null || deletingId !== null || statusUpdatingId !== null || !(user.id ?? user._id)" class="text-blue transition-colors hover:text-blue-dark disabled:opacity-50" :aria-label="`إعادة تعيين كلمة مرور ${user.name || 'المستخدم'}`" @mouseenter="showActionTooltip($event, 'إعادة تعيين كلمة المرور')" @mouseleave="hideActionTooltip" @focus="showActionTooltip($event, 'إعادة تعيين كلمة المرور')" @blur="hideActionTooltip" @click="hideActionTooltip(); confirmResetUser = user"><KeyRound :size="14" /></button>
+                <button type="button" :disabled="statusUpdatingId !== null || resettingId !== null || deletingId !== null || !(user.id ?? user._id) || String(user.id ?? user._id) === String(auth.user?.id ?? auth.user?._id)" class="inline-flex items-center justify-center rounded-md p-1.5 transition-colors disabled:opacity-40" :class="user.status === 'inactive' ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'" :aria-label="`${user.status === 'inactive' ? 'تفعيل' : 'تعطيل'} حساب ${user.name || 'المستخدم'}`" @mouseenter="showActionTooltip($event, user.status === 'inactive' ? 'تفعيل الحساب' : 'تعطيل الحساب')" @mouseleave="hideActionTooltip" @focus="showActionTooltip($event, user.status === 'inactive' ? 'تفعيل الحساب' : 'تعطيل الحساب')" @blur="hideActionTooltip" @click="hideActionTooltip(); confirmStatusUser = user"><Power :size="14" /></button>
+                <button type="button" :disabled="deletingId !== null || resettingId !== null || statusUpdatingId !== null" class="user-delete-button text-red transition-colors hover:text-red-dark disabled:opacity-50" :title="deletingId === (user.id ?? user._id) ? 'جارٍ الحذف...' : 'حذف'" aria-label="حذف المستخدم" @click="confirmUser = user"><Trash2 :size="14" /></button>
               </div></td>
             </tr>
           </tbody>
@@ -81,8 +82,9 @@
     </div>
     <ConfirmDialog v-model="showConfirm" title="تأكيد حذف المستخدم" :message="`هل تريد حذف ${confirmUser?.name || 'هذا المستخدم'}؟ لا يمكن التراجع عن هذا الإجراء.`" :loading="deletingId !== null" @confirm="deleteUser" />
     <ConfirmDialog v-model="showResetConfirm" title="إعادة تعيين كلمة المرور" :message="`هل تريد إعادة تعيين كلمة مرور ${confirmResetUser?.name || 'هذا المستخدم'}؟`" confirm-text="إعادة تعيين" :loading="resettingId !== null" @confirm="resetUserPassword" />
+    <ConfirmDialog v-model="showStatusConfirm" :title="confirmStatusUser?.status === 'inactive' ? 'تفعيل الحساب' : 'تعطيل الحساب'" :message="`هل تريد ${confirmStatusUser?.status === 'inactive' ? 'تفعيل' : 'تعطيل'} حساب ${confirmStatusUser?.name || 'هذا المستخدم'}؟`" :confirm-text="confirmStatusUser?.status === 'inactive' ? 'تفعيل' : 'تعطيل'" :tone="confirmStatusUser?.status === 'inactive' ? 'success' : 'danger'" :loading="statusUpdatingId !== null" @confirm="toggleUserStatus" />
     <Teleport to="body">
-      <div v-if="resetTooltip" role="tooltip" dir="rtl" class="pointer-events-none fixed z-[120] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1.5 text-xs text-white shadow-lg" :style="{ left: `${resetTooltip.left}px`, top: `${resetTooltip.top}px` }">إعادة تعيين كلمة المرور</div>
+      <div v-if="actionTooltip" role="tooltip" dir="rtl" class="pointer-events-none fixed z-[120] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1.5 text-xs text-white shadow-lg" :style="{ left: `${actionTooltip.left}px`, top: `${actionTooltip.top}px` }">{{ actionTooltip.label }}</div>
     </Teleport>
   </div>
 </template>
@@ -94,20 +96,23 @@ import { useEmployees } from '@/composables/useEmployees'
 import { usersService } from '@/services/users.service'
 import { useNotification } from '@/composables/useNotification'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
-import { ChevronLeft, ChevronRight, KeyRound, Pencil, Trash2 } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, KeyRound, Pencil, Power, Trash2 } from '@lucide/vue'
 
 const auth = useAuthStore()
 const notification = useNotification()
 const { filters, page, limit, employees, totalEmployees, loading, error, applyFilters, resetFilters, loadEmployees, changePage, goToPage } = useEmployees()
 const confirmUser = ref(null)
 const confirmResetUser = ref(null)
+const confirmStatusUser = ref(null)
 const deletingId = ref(null)
 const resettingId = ref(null)
+const statusUpdatingId = ref(null)
 const actionError = ref('')
 const actionSuccess = ref('')
-const resetTooltip = ref(null)
+const actionTooltip = ref(null)
 const showConfirm = computed({ get: () => Boolean(confirmUser.value), set: value => { if (!value) confirmUser.value = null } })
 const showResetConfirm = computed({ get: () => Boolean(confirmResetUser.value), set: value => { if (!value) confirmResetUser.value = null } })
+const showStatusConfirm = computed({ get: () => Boolean(confirmStatusUser.value), set: value => { if (!value) confirmStatusUser.value = null } })
 watch(limit, applyFilters)
 watch([() => filters.role, () => filters.status], applyFilters)
 let searchTimer
@@ -115,7 +120,7 @@ watch(() => filters.q, () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(applyFilters, 100)
 })
-onUnmounted(() => { clearTimeout(searchTimer); hideResetTooltip() })
+onUnmounted(() => { clearTimeout(searchTimer); hideActionTooltip() })
 const totalPages = computed(() => totalEmployees.value === null ? page.value : Math.max(1, Math.ceil(totalEmployees.value / limit.value)))
 const visiblePages = computed(() => {
   const total = totalPages.value
@@ -148,13 +153,13 @@ function lastLoginLabel(user) {
     : '—'
 }
 
-function showResetTooltip(event) {
+function showActionTooltip(event, label) {
   const rect = event.currentTarget.getBoundingClientRect()
-  resetTooltip.value = { left: Math.max(100, Math.min(window.innerWidth - 100, rect.left + rect.width / 2)), top: rect.top - 8 }
+  actionTooltip.value = { label, left: Math.max(100, Math.min(window.innerWidth - 100, rect.left + rect.width / 2)), top: rect.top - 8 }
 }
 
-function hideResetTooltip() {
-  resetTooltip.value = null
+function hideActionTooltip() {
+  actionTooltip.value = null
 }
 
 async function resetUserPassword() {
@@ -177,6 +182,31 @@ async function resetUserPassword() {
   } finally {
     resettingId.value = null
     confirmResetUser.value = null
+  }
+}
+
+async function toggleUserStatus() {
+  if (!confirmStatusUser.value || statusUpdatingId.value !== null) return
+  const user = confirmStatusUser.value
+  const id = String(user.id ?? user._id ?? '')
+  if (!id || id === String(auth.user?.id ?? auth.user?._id)) return
+  const status = user.status === 'inactive' ? 'active' : 'inactive'
+  statusUpdatingId.value = id
+  actionError.value = ''
+  actionSuccess.value = ''
+  let statusSaved = false
+  try {
+    const response = await usersService.update(id, { status })
+    statusSaved = true
+    notification.success(response?.message || 'تم تحديث بيانات المستخدم')
+    await loadEmployees({ keepRows: true })
+  } catch (err) {
+    actionError.value = statusSaved
+      ? `تم تغيير الحالة، لكن تعذّر تحديث الجدول: ${err?.message || 'يرجى المحاولة مرة أخرى'}`
+      : err?.message || 'تعذّر تحديث حالة الحساب'
+  } finally {
+    statusUpdatingId.value = null
+    confirmStatusUser.value = null
   }
 }
 
@@ -205,6 +235,10 @@ async function deleteUser() {
 .employees-table td {
   text-align: right !important;
   padding-inline: clamp(10px, 1.5vw, 24px);
+}
+
+.employees-table thead th:last-child {
+  text-align: center !important;
 }
 
 .employees-table td[colspan] {
