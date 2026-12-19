@@ -1089,6 +1089,14 @@
 
   function callStatusClass(status) {
     const map = {
+      'جديد': 'bg-indigo-50 text-indigo-600',
+      'مهتم': 'bg-emerald-50 text-emerald-600',
+      'غير مهتم': 'bg-red-50 text-red-500',
+      'لا يرد': 'bg-gray-100 text-gray-500',
+      'إعادة جدولة': 'bg-violet-50 text-violet-500',
+      'زيارة مجدولة': 'bg-sky-50 text-sky-600',
+      'قيد التنفيذ': 'bg-orange-50 text-orange-500',
+      'مؤرشف': 'bg-gray-100 text-gray-500',
       'في الانتظار': 'bg-blue-50 text-blue-500',
       'على الأعمدة': 'bg-secondary/10 text-secondary',
       منتظم: 'bg-emerald-50 text-emerald-600',
@@ -1132,9 +1140,13 @@
 
   function historyResultClass(result) {
     const map = {
+      'جديد': 'bg-indigo-50 text-indigo-600',
       مهتم: 'bg-emerald-50 text-emerald-600',
       'غير مهتم': 'bg-red-50 text-red-500',
       'لا يرد': 'bg-gray-100 text-gray-500',
+      'زيارة مجدولة': 'bg-sky-50 text-sky-600',
+      'قيد التنفيذ': 'bg-orange-50 text-orange-500',
+      'مؤرشف': 'bg-gray-100 text-gray-500',
       'تم الإرسال': 'bg-blue-50 text-blue-600',
       'متابعة مجدولة': 'bg-amber-50 text-amber-600',
       'إعادة جدولة': 'bg-secondary/10 text-secondary'
