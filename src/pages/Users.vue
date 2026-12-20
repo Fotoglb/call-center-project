@@ -46,10 +46,10 @@
             <tr v-else-if="error"><td colspan="7" class="p-8 text-center"><p role="alert" class="text-red-500">{{ error }}</p><button class="mt-3 text-blue" @click="loadEmployees">إعادة المحاولة</button></td></tr>
             <tr v-else-if="!employees.length"><td colspan="7" class="p-10 text-center text-gray-400">لا توجد بيانات</td></tr>
             <tr v-for="(user, index) in employees" v-else :key="user.id ?? user._id ?? index" class="hover:bg-gray-50">
-              <td dir="rtl" class="p-4 text-right font-medium"><div dir="rtl" class="flex justify-start items-center gap-2"><span aria-hidden="true" class="h-2.5 w-2.5 shrink-0 rounded-full" :class="user.isInactive === false ? 'bg-green-500' : 'bg-gray-400'"></span><span>{{ user.name || '—' }}</span></div></td>
-              <td class="p-4 text-right text-gray-500"><bdi>{{ user.email || '—' }}</bdi></td>
+              <td dir="rtl" class="w-36 max-w-36 p-4 text-right font-medium"><div dir="rtl" class="flex min-w-0 justify-start items-center gap-2"><span aria-hidden="true" class="h-2.5 w-2.5 shrink-0 rounded-full" :class="user.isInactive === false ? 'bg-green-500' : 'bg-gray-400'"></span><span class="block min-w-0 truncate" :title="user.name || '—'">{{ user.name || '—' }}</span></div></td>
+              <td class="w-44 max-w-44 p-4 text-right text-gray-500"><bdi class="block truncate" :title="user.email || '—'">{{ user.email || '—' }}</bdi></td>
               <td class="p-4 text-right text-gray-600">{{ roleLabel(user.role) }}</td>
-              <td class="p-4"><span :class="user.status === 'inactive' ? 'bg-gray-100 text-gray-600' : 'bg-green-50 text-green-700'" class="inline-flex rounded-full px-2.5 py-1 text-xs">{{ user.status === 'inactive' ? 'غير نشط' : 'نشط' }}</span></td>
+              <td class="p-4 whitespace-nowrap"><span :class="user.status === 'inactive' ? 'bg-gray-100 text-gray-600' : 'bg-green-50 text-green-700'" class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs">{{ user.status === 'inactive' ? 'غير نشط' : 'نشط' }}</span></td>
               <td class="p-4 text-right text-gray-500 whitespace-nowrap"><bdi>{{ lastLoginLabel(user) }}</bdi></td>
               <td class="p-4 text-right text-gray-500 whitespace-nowrap"><bdi>{{ dateTimeLabel(user.lastActivityAt) }}</bdi></td>
               <td class="p-4 text-right"><div class="flex items-center justify-start gap-3">
