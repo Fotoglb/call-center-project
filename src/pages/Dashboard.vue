@@ -116,7 +116,7 @@
     <!-- Bottom Row: Activity Log (RIGHT in RTL) + Upcoming Visits (LEFT in RTL) -->
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <!-- Activity Log — col-span-1 → RIGHT in RTL -->
-      <div class="activity-panel rounded-2xl bg-white p-4 sm:p-5 lg:col-span-2">
+      <div class="activity-panel flex h-[520px] min-h-0 flex-col rounded-2xl bg-white p-4 sm:p-5 lg:col-span-2">
         <div class="flex items-center justify-between mb-4">
           <div>
             <h3 class="text-sm font-semibold text-gray-900">سجل النشاطات الأخيرة</h3>
@@ -128,7 +128,7 @@
             مباشر
           </span>
         </div>
-        <ul v-if="activities.length" class="activity-list" tabindex="0" aria-label="سجل النشاطات الأخيرة">
+        <ul v-if="activities.length" class="activity-list dashboard-scroll-list min-h-0 flex-1" tabindex="0" aria-label="سجل النشاطات الأخيرة">
           <li v-for="activity in activities" :key="activity.id" class="activity-row">
             <div class="activity-icon" :class="activityStyle(activity.action).background">
               <component :is="activityStyle(activity.action).icon" :size="18" :class="activityStyle(activity.action).color" aria-hidden="true" />
@@ -147,7 +147,7 @@
       </div>
 
       <!-- Upcoming Visits — col-span-2 → LEFT in RTL -->
-      <div class="bg-gray-50 rounded-xl p-5">
+      <div class="flex h-[520px] min-h-0 flex-col overflow-hidden rounded-xl bg-gray-50 p-5">
         <!-- Section header -->
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
@@ -167,7 +167,7 @@
 
         <p v-if="visitError" role="alert" class="text-xs text-red-600">{{ visitError }}</p>
         <!-- Visit cards -->
-        <ul v-if="upcomingVisits.length" class="">
+        <ul v-if="upcomingVisits.length" class="dashboard-scroll-list min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <li
             v-for="visit in upcomingVisits"
             :key="visit.id"
@@ -586,11 +586,27 @@
   .dashboard-stat { padding: 14px 16px 12px; }
 }
 .activity-list {
-  max-height: 420px;
   overflow-y: auto;
   padding-inline: 4px 8px;
-  scrollbar-width: thin;
   overscroll-behavior: contain;
+}
+.dashboard-scroll-list {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.dashboard-scroll-list::-webkit-scrollbar {
+  display: block;
+  width: 3px;
+}
+.dashboard-scroll-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dashboard-scroll-list::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.dashboard-scroll-list::-webkit-scrollbar-button {
+  display: none;
 }
 .activity-row {
   display: grid;
