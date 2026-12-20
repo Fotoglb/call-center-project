@@ -14,7 +14,11 @@ export const reportsService = {
     if (response?.success === false) throw new Error(response.message || 'تعذّر تحميل ملخص التقارير')
     const data = response?.data ?? response
     if (!data || typeof data !== 'object' || Array.isArray(data) || (!data.cards && !data.sources && !Array.isArray(data.trend))) throw new Error('تعذّر قراءة ملخص التقارير')
-    return { cards: data.cards ?? {}, sources: data.sources ?? {}, trend: Array.isArray(data.trend) ? data.trend : [] }
+    return {
+      cards: data.cards ?? {},
+      sources: data.sources ?? {},
+      trend: Array.isArray(data.trend) ? data.trend : []
+    }
   },
   async getDaily(date = '') {
     const response = await api.get(ENDPOINTS.reports.daily, { params: date ? { date } : {} })
@@ -92,6 +96,7 @@ export const reportsService = {
       calls: row.totalCalls,
       newCustomers: row.newLeads,
       conversions: row.converted,
+      conversionRate: row.conversionRate,
       performance: row.performance ?? row.level,
     }))
   },

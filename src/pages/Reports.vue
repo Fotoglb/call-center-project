@@ -373,16 +373,16 @@
           <div>
             <h3 class="text-sm font-semibold text-gray-900">أداء الموظفين</h3>
 
-            <p class="mt-1 text-xs text-slate-400">المكالمات والعملاء الجدد والتحويلات</p>
+            <p class="mt-1 text-xs text-slate-400">نقاط الأداء لكل موظف</p>
           </div>
 
         </div>
 
         <div class="employee-ring chart-container relative mx-auto shrink-0" dir="ltr">
           <Doughnut
-            v-if="employeeDistribution.some(employee => employee.value > 0)"
+            v-if="employeeScores.some(employee => employee.score > 0)"
             ref="employeeChartRef"
-            :data="employeeDonutData"
+            :data="employeeScoreData"
             :options="donutOptions"
           />
           <div
@@ -413,7 +413,7 @@
           aria-label="أداء الموظفين"
         >
           <li
-            v-for="employee in employeeDistribution"
+              v-for="employee in employeeScores"
             :key="employee.id"
             class="flex items-center justify-between gap-3"
           >
@@ -424,8 +424,8 @@
               ></span
               ><span class="min-w-0 truncate" :title="employee.name">{{ employee.name }}</span></span
             >
-            <span class="shrink-0 font-semibold text-gray-700 tabular-nums" dir="ltr" :title="String(employee.value)"
-              >{{ employee.value }}</span
+            <span class="shrink-0 font-semibold text-gray-700 tabular-nums" dir="ltr" :title="employee.score != null ? String(employee.score) : '—'"
+              >{{ employee.score ?? '—' }}</span
             >
           </li>
         </ul>
@@ -785,6 +785,7 @@
     { icon: Phone, color: '#8b3dff', background: '#f5f1ff' },
     { icon: MapPin, color: '#ffad00', background: '#fffae9' },
     { icon: Clock, color: '#00b8d9', background: '#eafcfe' },
+    { icon: CalendarCheck, color: '#10b981', background: '#ecfcf5' },
   ]
   const overviewData = ref({ cards: {}, sources: {}, trend: [] })
   const overviewError = ref('')
@@ -794,11 +795,12 @@
       ? stats.value
       : [
           'إجمالي العملاء',
-          'تم التحويل للزيارة',
+          'التحويلات',
           'معدل التحويل',
           'إجمالي المكالمات',
           'معدل الزيارة الميدانية',
-          'متوسط وقت التحويل'
+          'متوسط وقت التحويل',
+          'عملاء لديهم زيارة'
         ].map(label => ({ label }))
     return cards.map(stat => ({ ...stat, value: stat.value ?? '' }))
   })
@@ -1260,31 +1262,22 @@
     const start = (employeePage.value - 1) * employeePageSize
     return employeeRows.value.slice(start, start + employeePageSize)
   })
-  const employeeMetric = ref('calls')
-  const employeeDistribution = computed(() =>
-    currentEmployeeRows.value.filter(employee => typeof employee[employeeMetric.value] === 'number' && Number.isFinite(employee[employeeMetric.value]) && employee[employeeMetric.value] >= 0).map((employee, index) => {
-      const value = employee[employeeMetric.value]
-      return {
-        id: employee.id,
-        name: employee.name,
-        value,
-        color: ['#2563eb', '#9333ea', '#10b981', '#f59e0b', '#ef4444'][index % 5]
-      }
-    })
+  const employeeScores = computed(() =>
+    currentEmployeeRows.value.map((employee, index) => ({
+      id: employee.id,
+      name: employee.name,
+      score: employee.score,
+      color: ['#2563eb', '#9333ea', '#10b981', '#f59e0b', '#ef4444'][index % 5]
+    }))
   )
-  const employeeDonutData = computed(() => ({
-    labels: employeeDistribution.value.map(employee => employee.name),
+  const employeeScoreData = computed(() => ({
+    labels: employeeScores.value.map(employee => employee.name),
     datasets: [
       {
-        label:
-          employeeMetric.value === 'calls'
-            ? 'المكالمات'
-            : employeeMetric.value === 'newCustomers'
-              ? 'عملاء جدد'
-              : 'التحويلات',
-        data: employeeDistribution.value.map(employee => employee.value),
-        backgroundColor: employeeDistribution.value.map(employee => employee.color),
-        hoverBackgroundColor: employeeDistribution.value.map(employee => employee.color),
+        label: 'نقاط الأداء',
+        data: employeeScores.value.map(employee => employee.score),
+        backgroundColor: employeeScores.value.map(employee => employee.color),
+        hoverBackgroundColor: employeeScores.value.map(employee => employee.color),
         borderColor: '#ffffff',
         borderWidth: 3,
         borderRadius: 5
@@ -1405,7 +1398,7 @@
           label: 'إجمالي العملاء',
           value: cards.totalLeads ?? '—'
         },
-        { label: 'تم التحويل للزيارة', value: cards.leadsWithVisit ?? '—' },
+        { label: 'التحويلات', value: cards.converted ?? '—' },
         {
           label: 'معدل التحويل',
           value: cards.conversionRate ?? '—',
@@ -1421,7 +1414,8 @@
           label: 'متوسط وقت التحويل',
           value: cards.avgConversionDays ?? '—',
           unit: 'يوم'
-        }
+        },
+        { label: 'عملاء لديهم زيارة', value: cards.leadsWithVisit ?? '—' }
       ]
       const sourceRows = Array.isArray(overview.sources?.rows) ? overview.sources.rows : []
       sourceLegend.value = sourceRows.map(row => ({
@@ -1578,7 +1572,8 @@
       name: row.name,
       calls: row.calls,
       newCustomers: row.newCustomers,
-      conversions: row.conversions
+      conversions: row.conversions,
+      score: row.score
     }))
     const employeeTable = employeeRows.value.map(row => ({
       name: row.name,
@@ -1607,7 +1602,7 @@
           ),
           employees: await highResolutionChartImage(
             'doughnut',
-            employeeDonutData.value,
+            employeeScoreData.value,
             donutOptions,
             employees.length
           ),
@@ -1642,7 +1637,7 @@
       employees: {
         type: 'doughnut',
         title: '\u0623\u062f\u0627\u0621 \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646',
-        ...clone(employeeDonutData.value),
+        ...clone(employeeScoreData.value),
         options: clone(donutOptions)
       },
       visits: {
@@ -1762,7 +1757,6 @@
   watch(employeeRows, () => {
     employeePage.value = 1
   })
-  watch(employeeMetric, invalidatePreparedReport)
   watch([period, dateFrom, dateTo], () => {
     invalidatePreparedReport()
     loadReportData()
@@ -1806,7 +1800,7 @@
   .report-export-actions > button,
   .report-export-actions > div > button { width: 160px; height: 36px; padding-inline: 12px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
   button:not(:disabled), a, select:not(:disabled), input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer !important; }
-  .report-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; min-width: 0; }
+  .report-stats { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 20px; min-width: 0; }
   .report-stat { min-width: 0; min-height: 142px; padding: 16px 20px 14px; container-type: inline-size; border-radius: 18px; background: white; display: flex; flex-direction: column; align-items: flex-start; text-align: start; }
   .report-stat-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-bottom: 8px; }
   .report-stat p { width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
