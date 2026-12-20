@@ -516,18 +516,25 @@
       ]
       activities.value = overview.recentActivity.map(mapActivity)
       visitHours.value = overview.visitHours
+      upcomingVisits.value = overview.upcomingVisits.slice(0, 10)
+      visitTotal.value = overview.visitTotal ?? null
+      visitsHaveMore.value = visitTotal.value != null && upcomingVisits.value.length < visitTotal.value
+      nextVisitPage = 1
       visitError.value = ''
-      try {
-        const first = await dashboardService.getUpcomingVisits({ page: 1, limit: 10, hours: visitHours.value })
-        upcomingVisits.value = first.items.slice(0, 10)
-        visitTotal.value = first.total ?? overview.visitTotal ?? null
-        visitsHaveMore.value = first.items.length >= 10
-        nextVisitPage = 2
-      } catch (error) {
-        upcomingVisits.value = []
-        visitTotal.value = null
-        visitsHaveMore.value = false
-        visitError.value = error?.message || 'تعذّر تحميل الزيارات القادمة.'
+      if (!upcomingVisits.value.length || visitsHaveMore.value) {
+        try {
+          const first = await dashboardService.getUpcomingVisits({ page: 1, limit: 10, hours: visitHours.value })
+          if (first.items.length || !upcomingVisits.value.length) {
+            upcomingVisits.value = first.items.slice(0, 10)
+            visitTotal.value = first.total ?? overview.visitTotal ?? null
+            visitsHaveMore.value = first.items.length >= 10
+            nextVisitPage = 2
+          }
+        } catch (error) {
+          if (!upcomingVisits.value.length) {
+            visitError.value = error?.message || 'تعذّر تحميل الزيارات القادمة.'
+          }
+        }
       }
     } catch (err) {
       loadError.value = err

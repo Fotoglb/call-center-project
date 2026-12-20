@@ -224,7 +224,7 @@
     </div>
 
     <!-- Statistics -->
-    <p class="text-[10px] text-gray-400">التقرير اليومي لتاريخ {{ dateTo }}</p>
+    <p class="text-[10px] text-gray-400">{{ dateFrom === dateTo ? `تقرير يوم ${dateTo}` : `تقرير الفترة من ${dateFrom} إلى ${dateTo}` }}</p>
     <p v-if="dailyError" role="alert" class="text-sm text-red-500">{{ dailyError }}</p>
     <div class="report-stats" dir="rtl">
       <div
@@ -268,7 +268,7 @@
         >
           <!-- Title on the right -->
           <div class="shrink-0">
-            <h3 class="text-sm font-bold text-gray-900">معدل التحويل — الاتجاه الزمني</h3>
+            <h3 class="text-sm font-bold text-gray-900">العملاء الجدد والتحويلات — الاتجاه الزمني</h3>
 
             <p class="mt-1 text-[10px] leading-4 text-slate-400">
               العملاء الجدد والتحويلات حسب اليوم
@@ -482,7 +482,7 @@
       <div class="border-b border-gray-100 px-7 py-5 text-right">
         <h3 class="text-base font-bold text-gray-900">تقرير الأداء الوظيفي</h3>
 
-        <p class="mt-1 text-[11px] text-gray-400">مقارنة شاملة لجميع الموظفين - هذا الأسبوع</p>
+        <p class="mt-1 text-[11px] text-gray-400">مقارنة الموظفين من {{ dateFrom }} إلى {{ dateTo }}</p>
         <p v-if="employeeActionError" role="alert" class="mt-2 text-xs text-red-600">
           {{ employeeActionError }}
         </p>
@@ -561,12 +561,14 @@
               </td>
 
               <td class="px-4 py-3 text-gray-600 tabular-nums">
-                {{ employee.conversionRate ?? '—' }}
+                <template v-if="employee.conversionRate != null">{{ employee.conversionRate }}%</template>
+                <template v-else>—</template>
               </td>
 
               <td class="px-4 py-3 text-gray-600 tabular-nums">{{ employee.visits ?? '—' }}</td>
               <td class="px-4 py-3 text-gray-600 tabular-nums">
-                {{ employee.visitSuccessRate ?? '—' }}
+                <template v-if="employee.visitSuccessRate != null">{{ employee.visitSuccessRate }}%</template>
+                <template v-else>—</template>
               </td>
               <td class="px-4 py-3 text-gray-600 tabular-nums">{{ employee.score ?? '—' }}</td>
               <td class="px-4 py-3">
@@ -795,7 +797,7 @@
           'تم التحويل للزيارة',
           'معدل التحويل',
           'إجمالي المكالمات',
-          'الزيارة الميدانية',
+          'معدل الزيارة الميدانية',
           'متوسط وقت التحويل'
         ].map(label => ({ label }))
     return cards.map(stat => ({ ...stat, value: stat.value ?? '' }))
@@ -1403,7 +1405,7 @@
           label: 'إجمالي العملاء',
           value: cards.totalLeads ?? '—'
         },
-        { label: 'تم التحويل للزيارة', value: cards.converted ?? '—' },
+        { label: 'تم التحويل للزيارة', value: cards.leadsWithVisit ?? '—' },
         {
           label: 'معدل التحويل',
           value: cards.conversionRate ?? '—',
@@ -1411,7 +1413,7 @@
         },
         { label: 'إجمالي المكالمات', value: cards.totalCalls ?? '—' },
         {
-          label: 'الزيارة الميدانية',
+          label: 'معدل الزيارة الميدانية',
           value: cards.fieldVisitRate ?? '—',
           unit: cards.fieldVisitRate != null ? '%' : ''
         },
