@@ -417,14 +417,14 @@
             :key="employee.id"
             class="flex items-center justify-between gap-3"
           >
-            <span class="flex items-center gap-1.5"
+            <span class="flex min-w-0 flex-1 items-center gap-1.5"
               ><span
                 class="h-2 w-2 shrink-0 rounded-full"
                 :style="{ backgroundColor: employee.color }"
               ></span
-              >{{ employee.name }}</span
+              ><span class="min-w-0 truncate" :title="employee.name">{{ employee.name }}</span></span
             >
-            <span class="tabular-nums" dir="ltr" :title="String(employee.value)"
+            <span class="shrink-0 font-semibold text-gray-700 tabular-nums" dir="ltr" :title="String(employee.value)"
               >{{ employee.value }}</span
             >
           </li>
@@ -1834,6 +1834,23 @@
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-gutter: stable;
+    padding-inline-end: 12px;
+    padding-block: 4px 10px;
+  }
+  @media (max-width: 639px) {
+    .employee-donut-panel {
+      height: auto;
+      min-height: 450px;
+    }
+    .employee-donut-list {
+      flex: none;
+      max-width: 280px;
+      width: 100%;
+      margin-inline: auto;
+      overflow: visible;
+      scrollbar-gutter: auto;
+      padding: 4px 0 0;
+    }
   }
   .report-main-charts {
     gap: 28px;
