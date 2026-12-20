@@ -64,11 +64,11 @@
       <button
         ref="notificationButtonRef"
         class="relative p-2 text-black hover:text-black hover:bg-gray-100 rounded-lg transition-colors !cursor-pointer"
-        aria-label="الإشعارات"
+        :aria-label="unreadCount > 0 ? `الإشعارات، ${unreadCount} غير مقروءة` : 'الإشعارات'"
         @click="toggleNotifications"
       >
-        <Bell :size="19" fill="currentColor" stroke-width="1.5" />
-        <span v-if="unreadCount > 0" class="absolute top-1.5 inset-e-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+        <Bell :size="20" fill="currentColor" stroke-width="1.7" />
+        <span v-if="unreadCount > 0" class="absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white tabular-nums ring-2 ring-white">{{ unreadCount }}</span>
       </button>
       <div v-if="notificationsOpen" :style="notificationPanelStyle" class="fixed z-40 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-lg" dir="rtl">
         <div class="flex items-center justify-between px-2 py-2 border-b border-gray-100"><span class="text-sm font-semibold">الإشعارات ({{ unreadCount ?? '—' }})</span><button type="button" class="text-xs text-blue" :disabled="markingAll || loadingNotifications || !unreadCount" @click="markAllRead">تحديد الكل كمقروء</button></div>
@@ -150,9 +150,13 @@
     loadingNotifications.value = true
     notificationError.value = ''
     try {
-      const [list, count] = await Promise.all([notificationsService.list(), notificationsService.unreadCount()])
-      notifications.value = list.items
-      unreadCount.value = count
+      const result = await notificationsService.list()
+      notifications.value = result.items
+      const count = result.meta?.unreadCount
+      unreadCount.value = count == null || count === '' || typeof count === 'boolean' || !Number.isSafeInteger(Number(count)) || Number(count) < 0
+        ? null
+        : Number(count)
+      if (unreadCount.value == null) notificationError.value = 'عدد الإشعارات غير متاح'
     } catch (error) {
       notifications.value = []
       unreadCount.value = null
@@ -260,9 +264,7 @@
     window.addEventListener('resize', positionNotifications)
   })
 
-  watch(() => router.currentRoute.value.name, routeName => {
-    if (routeName === 'Home') loadNotifications()
-  }, { immediate: true })
+  watch(() => router.currentRoute.value.fullPath, loadNotifications, { immediate: true })
 
   onUnmounted(() => {
     document.removeEventListener('click', handleClickOutside)

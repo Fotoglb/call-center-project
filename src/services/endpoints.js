@@ -27,7 +27,6 @@ export const ENDPOINTS = {
   },
   notifications: {
     list: '/notifications',
-    unreadCount: '/notifications/unread-count',
     read: id => `/notifications/${encodeURIComponent(id)}/read`,
     readAll: '/notifications/read-all'
   },
