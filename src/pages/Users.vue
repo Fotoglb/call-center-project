@@ -39,19 +39,19 @@
       <div v-stable-table class="max-w-full overflow-x-auto overscroll-x-contain" tabindex="0" aria-label="جدول الموظفين، مرر أفقيًا لعرض جميع الأعمدة">
         <table class="employees-table w-full min-w-[920px] xl:min-w-0 text-right text-sm">
           <thead class="border-b border-gray-100 text-xs text-gray-500">
-            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'المسمى الوظيفي', 'الحالة', 'آخر دخول', 'الإجراءات']" :key="label" class="p-4 font-medium" :class="label === 'الإجراءات' ? 'text-center' : 'text-right'">{{ label }}</th></tr>
+            <tr><th v-for="label in ['الاسم', 'البريد الإلكتروني', 'المسمى الوظيفي', 'الحالة', 'آخر دخول', 'آخر نشاط', 'الإجراءات']" :key="label" class="p-4 font-medium" :class="label === 'الإجراءات' ? 'text-center' : 'text-right'">{{ label }}</th></tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr v-if="loading"><td colspan="7" class="p-10 text-center text-gray-400">جارٍ تحميل الموظفين...</td></tr>
             <tr v-else-if="error"><td colspan="7" class="p-8 text-center"><p role="alert" class="text-red-500">{{ error }}</p><button class="mt-3 text-blue" @click="loadEmployees">إعادة المحاولة</button></td></tr>
             <tr v-else-if="!employees.length"><td colspan="7" class="p-10 text-center text-gray-400">لا توجد بيانات</td></tr>
             <tr v-for="(user, index) in employees" v-else :key="user.id ?? user._id ?? index" class="hover:bg-gray-50">
-              <td dir="rtl" class="p-4 text-right font-medium"><div dir="rtl" class="flex justify-start items-center gap-2"><span aria-hidden="true" class="h-2.5 w-2.5 shrink-0 rounded-full" :class="user.isInactive === true ? 'bg-green-500' : 'bg-gray-400'"></span><span>{{ user.name || '—' }}</span></div></td>
+              <td dir="rtl" class="p-4 text-right font-medium"><div dir="rtl" class="flex justify-start items-center gap-2"><span aria-hidden="true" class="h-2.5 w-2.5 shrink-0 rounded-full" :class="user.isInactive === false ? 'bg-green-500' : 'bg-gray-400'"></span><span>{{ user.name || '—' }}</span></div></td>
               <td class="p-4 text-right text-gray-500"><bdi>{{ user.email || '—' }}</bdi></td>
-              <td class="p-4 text-right text-gray-500"><bdi dir="ltr">{{ user.phone || '—' }}</bdi></td>
               <td class="p-4 text-right text-gray-600">{{ roleLabel(user.role) }}</td>
               <td class="p-4"><span :class="user.status === 'inactive' ? 'bg-gray-100 text-gray-600' : 'bg-green-50 text-green-700'" class="inline-flex rounded-full px-2.5 py-1 text-xs">{{ user.status === 'inactive' ? 'غير نشط' : 'نشط' }}</span></td>
               <td class="p-4 text-right text-gray-500 whitespace-nowrap"><bdi>{{ lastLoginLabel(user) }}</bdi></td>
+              <td class="p-4 text-right text-gray-500 whitespace-nowrap"><bdi>{{ dateTimeLabel(user.lastActivityAt) }}</bdi></td>
               <td class="p-4 text-right"><div class="flex items-center justify-start gap-3">
                 <RouterLink :to="{ name: 'EditUser', params: { id: user.id ?? user._id } }" class="text-blue transition-colors hover:text-blue-dark" title="تعديل" aria-label="تعديل المستخدم"><Pencil :size="14" /></RouterLink>
                 <button type="button" :disabled="resettingId !== null || deletingId !== null || statusUpdatingId !== null || !(user.id ?? user._id)" class="text-blue transition-colors hover:text-blue-dark disabled:opacity-50" :aria-label="`إعادة تعيين كلمة مرور ${user.name || 'المستخدم'}`" @mouseenter="showActionTooltip($event, 'إعادة تعيين كلمة المرور')" @mouseleave="hideActionTooltip" @focus="showActionTooltip($event, 'إعادة تعيين كلمة المرور')" @blur="hideActionTooltip" @click="hideActionTooltip(); confirmResetUser = user"><KeyRound :size="14" /></button>
@@ -146,6 +146,10 @@ function roleLabel(role) {
 
 function lastLoginLabel(user) {
   const value = user.lastLoginAt ?? user.lastLogin
+  return dateTimeLabel(value)
+}
+
+function dateTimeLabel(value) {
   if (!value) return '—'
   const date = new Date(value)
   return Number.isFinite(date.getTime())
