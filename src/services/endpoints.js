@@ -49,6 +49,7 @@ export const ENDPOINTS = {
     dial: '/calls/dial',
     summary: '/calls/summary',
     queue: '/calls/queue',
+    reschedule: '/calls/reschedule',
     create: '/calls',
     list: '/calls/log',
     history: '/calls'

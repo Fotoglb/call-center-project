@@ -781,7 +781,9 @@
           counts: {},
         }
       } else {
-        queue = await callsService.getQueue({ status: activeFilter.value, q: query, page, limit: queueLimit })
+          queue = activeFilter.value === 'reschedule'
+            ? await callsService.getReschedule({ q: query })
+            : await callsService.getQueue({ status: activeFilter.value, q: query, page, limit: queueLimit })
       }
       if (requestVersion !== loadVersion) return
       if (!Array.isArray(queue?.items)) {
@@ -801,8 +803,10 @@
         queueTotal.value = null
       }
       queueDate.value = queue.date ?? ''
-      if (!selectedCallId.value && callsList.value.length) {
+      if ((!selectedCallId.value || !callsList.value.some(item => item.id === selectedCallId.value)) && callsList.value.length) {
         selectedCallId.value = callsList.value[0].id
+      } else if (!callsList.value.length) {
+        selectedCallId.value = null
       }
     } catch (err) {
       if (requestVersion !== loadVersion) return
@@ -830,7 +834,8 @@
     clearTimeout(queueSearchTimer)
     queueSearchTimer = setTimeout(() => loadCalls(), 250)
   })
-  onUnmounted(() => { loadVersion++; historyVersion++ })
+  let customerDetailsVersion = 0
+  onUnmounted(() => { loadVersion++; historyVersion++; customerDetailsVersion++ })
 
   const filteredCalls = computed(() => callsList.value)
 
@@ -860,6 +865,31 @@
     rejectionReason.value = ''
     rejectionNote.value = ''
   })
+
+  watch(() => selectedCall.value?.leadId, async leadId => {
+    const version = ++customerDetailsVersion
+    if (typeof leadId !== 'string' || !leadId.trim()) return
+    try {
+      const response = await customersService.getProfile(leadId.trim())
+      if (version !== customerDetailsVersion) return
+      const body = response?.data ?? response
+      const lead = body?.lead
+      if (!lead || typeof lead !== 'object' || Array.isArray(lead)) return
+      const index = callsList.value.findIndex(call => call.id === selectedCallId.value && call.leadId === leadId)
+      if (index < 0) return
+      const current = callsList.value[index]
+      const details = callsService.mapCustomer({ ...lead, id: lead.id ?? lead._id ?? leadId })
+      callsList.value.splice(index, 1, {
+        ...current,
+        ...details,
+        id: current.id,
+        leadId,
+        projectCreatedAt: lead.createdAt ?? lead.projectCreatedAt ?? current.projectCreatedAt,
+      })
+    } catch {
+      // Keep the queue fields visible if the optional profile request fails.
+    }
+  }, { immediate: true })
 
   async function loadHistory() {
     const version = ++historyVersion

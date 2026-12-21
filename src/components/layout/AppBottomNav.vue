@@ -148,10 +148,10 @@
     { label: 'لوحة التحكم', path: '/', icon: Home, exact: true, permission: 'dashboard.view' },
     { label: 'إدارة العملاء', path: '/customers', icon: Users, permission: 'customers.list' },
     { label: 'إضافة عميل', path: '/customers/add', icon: Users, createOnly: true, permission: 'customers.create' },
-    { label: 'مركز الاتصال', path: '/calls/history', icon: PhoneIncoming, permission: 'callCenter.queue' },
+    { label: 'مركز الاتصال', path: '/calls', icon: PhoneIncoming, permission: 'callCenter.queue' },
     { label: 'التقارير', path: '/reports', icon: BarChart2, permission: 'reports.daily' },
     { label: 'الموظفون', path: '/users', icon: Users, permission: 'employees.manage' },
-    { label: 'سجل المكالمات', path: '/calls', icon: PhoneCall },
+    { label: 'سجل المكالمات', path: '/calls/history', icon: PhoneCall },
     { label: 'الإعدادات', path: '/settings', icon: Settings },
     { label: 'المساعدة', path: '/help', icon: HelpCircle }
   ]

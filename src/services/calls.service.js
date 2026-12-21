@@ -21,7 +21,7 @@ function mapCall(item, queue = false) {
     email: item.email ?? lead.email ?? '—',
     projectType: item.projectType ?? lead.projectType,
     workType: lead.businessType ?? '',
-    projectCreatedAt: lead.projectCreatedAt ? String(lead.projectCreatedAt).slice(0, 10) : '',
+    projectCreatedAt: (lead.projectCreatedAt ?? lead.createdAt) ? String(lead.projectCreatedAt ?? lead.createdAt).slice(0, 10) : '',
     sourceId: typeof lead.sourceId === 'object' ? lead.sourceId?.id ?? lead.sourceId?._id ?? '' : lead.sourceId ?? '',
     source: lead.sourceId?.name ?? item.source ?? '',
     assignedTo: typeof lead.assignedTo === 'object'
@@ -117,6 +117,12 @@ export const callsService = {
       counts: data?.meta?.counts ?? data?.data?.meta?.counts ?? {},
       meta: data?.meta ?? data?.data?.meta ?? {},
     }
+  },
+
+  async getReschedule({ signal, q = '' } = {}) {
+    const params = q?.trim() ? { q: q.trim() } : {}
+    const response = await api.get(ENDPOINTS.calls.reschedule, { signal, params })
+    return { items: readItems(response).map(item => mapCall(item, true)) }
   },
 
 
