@@ -884,7 +884,9 @@
         ...details,
         id: current.id,
         leadId,
-        projectCreatedAt: lead.createdAt ?? lead.projectCreatedAt ?? current.projectCreatedAt,
+        projectCreatedAt: lead.projectCreatedAt
+          ? String(lead.projectCreatedAt).slice(0, 10)
+          : current.projectCreatedAt,
       })
     } catch {
       // Keep the queue fields visible if the optional profile request fails.
