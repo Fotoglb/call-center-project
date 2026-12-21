@@ -250,7 +250,7 @@
             </div>
           </div>
           <div class="flex flex-wrap justify-end gap-3 mt-6">
-            <button v-if="!isEditMode" type="button" class="rounded-lg bg-blue-light text-blue text-xs px-6 py-3 disabled:opacity-50" :disabled="isSubmitting || isLoadingCustomer || !!customerLoadError" @click="handleSubmit(true)">الحفظ كمسودة</button>
+            <button v-if="!isEditMode || form.isDraft === true" type="button" class="rounded-lg bg-blue-light text-blue text-xs px-6 py-3 disabled:opacity-50" :disabled="isSubmitting || isLoadingCustomer || !!customerLoadError" @click="handleSubmit(true)">حفظ كمسودة</button>
             <button type="button" class="rounded-lg bg-blue text-white text-xs px-6 py-3 hover:bg-blue-dark disabled:opacity-50" :disabled="isSubmitting || isLoadingCustomer || !!customerLoadError" @click="handleSubmit(false)">{{ isSubmitting ? 'جارٍ الحفظ...' : isEditMode ? 'حفظ التعديلات' : 'إنشاء ملف عميل' }}</button>
           </div>
         </div>
@@ -469,14 +469,14 @@
     duplicateRequestVersion++
   })
 
-  function validate() {
+  function validate(saveAsDraft = false) {
     const e = {}
-    if (!form.value.name.trim()) e.name = 'الاسم مطلوب'
-    else if (form.value.name.trim().length < 3) e.name = 'الاسم يجب أن يكون 3 أحرف على الأقل'
-    if (!form.value.phone.trim()) e.phone = 'رقم الجوال مطلوب'
-    else if (!/^\+[1-9]\d{7,14}$/.test(internationalPhone(form.value.phone, form.value.countryCode))) e.phone = 'أدخل رقم جوال دوليًا صحيحًا'
-    if (!form.value.source) e.source = 'المصدر مطلوب'
-    if (!projectTypes.value.includes(form.value.projectType)) e.projectType = 'اختر نوع مشروع العميل'
+    if (!saveAsDraft && !form.value.name.trim()) e.name = 'الاسم مطلوب'
+    else if (form.value.name.trim() && form.value.name.trim().length < 3) e.name = 'الاسم يجب أن يكون 3 أحرف على الأقل'
+    if (!saveAsDraft && !form.value.phone.trim()) e.phone = 'رقم الجوال مطلوب'
+    else if (form.value.phone.trim() && !/^\+[1-9]\d{7,14}$/.test(internationalPhone(form.value.phone, form.value.countryCode))) e.phone = 'أدخل رقم جوال دوليًا صحيحًا'
+    if (!saveAsDraft && !form.value.source) e.source = 'المصدر مطلوب'
+    if (!saveAsDraft && !projectTypes.value.includes(form.value.projectType)) e.projectType = 'اختر نوع مشروع العميل'
     if (form.value.budget !== '' && (!Number.isFinite(Number(form.value.budget)) || Number(form.value.budget) < 0)) e.budget = 'أدخل ميزانية صحيحة لا تقل عن صفر'
     if (form.value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)) {
       e.email = 'بريد إلكتروني غير صالح'
@@ -486,7 +486,7 @@
   }
 
   async function handleSubmit(saveAsDraft = false) {
-    if (isSubmitting.value || isLoadingCustomer.value || customerLoadError.value || !validate()) return
+    if (isSubmitting.value || isLoadingCustomer.value || customerLoadError.value || !validate(saveAsDraft)) return
     clearTimeout(duplicateTimer)
     duplicateRequestVersion++
     checkingDuplicate.value = false
@@ -495,7 +495,7 @@
     try {
       const payload = {
         fullName: form.value.name.trim(),
-        phone: internationalPhone(form.value.phone, form.value.countryCode),
+        phone: form.value.phone.trim() ? internationalPhone(form.value.phone, form.value.countryCode) : '',
         email: form.value.email.trim(),
         sourceId: form.value.source,
         projectType: form.value.projectType,
@@ -507,9 +507,9 @@
         ...(form.value.priority.trim() ? { priority: form.value.priority.trim() } : {}),
         ...(form.value.budget !== '' ? { budget: Number(form.value.budget) } : {}),
         ...(form.value.assignedTo ? { assignedTo: form.value.assignedTo } : {}),
-        ...(!isEditMode ? { isDraft: saveAsDraft === true } : typeof form.value.isDraft === 'boolean' ? { isDraft: form.value.isDraft } : {}),
+        isDraft: saveAsDraft === true,
       }
-      const matches = isEditMode && payload.phone === originalPhone.value
+      const matches = !payload.phone || (isEditMode && payload.phone === originalPhone.value)
         ? []
         : await customersService.checkDuplicates(payload.phone)
       if (!Array.isArray(matches)) {
@@ -535,7 +535,9 @@
         await customersService.create(payload)
         notification.success('تمت إضافة العميل بنجاح')
       }
-      router.push(authStore.can('customers.list') ? { name: 'Customers' } : { name: 'Home' })
+      router.push(authStore.can('customers.list')
+        ? { name: 'Customers', query: payload.isDraft ? { isDraft: 'true' } : {} }
+        : { name: 'Home' })
     } catch (err) {
       notification.error(err?.message || 'تعذر حفظ بيانات العميل')
     } finally {

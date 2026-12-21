@@ -344,7 +344,7 @@
   import { useAuthStore } from '@/stores/auth.store'
   const permissions = useAuthStore()
   import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-  import { useRouter } from 'vue-router'
+  import { useRouter, useRoute } from 'vue-router'
   import { Plus, Search, ChevronDown, ChevronLeft, ChevronRight, Pencil, Trash2 } from '@lucide/vue'
   import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
   import { customersService } from '@/services/customers.service'
@@ -355,6 +355,7 @@
   import { downloadBlob } from '@/utils/downloadFile'
 
   const router = useRouter()
+  const route = useRoute()
   const notification = useNotification()
   const uploadInput = ref(null)
   const isUploadingFile = ref(false)
@@ -445,7 +446,7 @@
   const pageSize = ref(10)
   const searchQuery = ref('')
 
-  const defaultFilters = { from: '', to: '', status: '', city: '', agent: '', source: '', projectType: '', isDraft: '' }
+  const defaultFilters = { from: '', to: '', status: '', city: '', agent: '', source: '', projectType: '', isDraft: route.query.isDraft === 'true' ? 'true' : '' }
   const activeFilters = ref({ ...defaultFilters })
   const dateRangeRef = ref(null)
   const showDatePicker = ref(false)
