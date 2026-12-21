@@ -51,7 +51,7 @@ export const ENDPOINTS = {
     queue: '/calls/queue',
     create: '/calls',
     list: '/calls/log',
-    history: '/calls/log'
+    history: '/calls'
   },
   lookups: '/lookups',
   search: '/search',

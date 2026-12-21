@@ -28,7 +28,7 @@
 
     <!-- Stats Row -->
     <div class="history-panel bg-white rounded-2xl p-6 space-y-6">
-    <h2 class="text-sm font-bold text-gray-800">إحصائيات المكالمات اليوم</h2>
+    <h2 class="text-sm font-bold text-gray-800">إحصائيات المكالمات</h2>
     <div class="history-stats grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" :aria-busy="statsLoading">
       <button
         v-for="stat in stats"
@@ -619,7 +619,7 @@
         outcomeOptions.value = result.callStatusFilters ?? []
         rejectionReasons.value = result.rejectionReasons ?? []
       }).catch(() => {}),
-      usersService.options({ role: 'call_center' }).then(response => {
+      usersService.listAll().then(response => {
         const body = response?.data ?? response
         const rows = Array.isArray(body) ? body : body?.items ?? body?.users ?? body?.rows ?? []
         agentsList.value = rows.map(row => ({ id: row.id ?? row._id, name: row.name ?? row.fullName ?? row.email })).filter(row => row.id && row.name)

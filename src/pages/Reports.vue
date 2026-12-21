@@ -819,12 +819,23 @@
   const sourcesError = ref('')
 
   const sourceChartData = computed(() => ({
-    labels: filteredSources.value.map(item => item.label),
+    labels: [
+      ...filteredSources.value.map(item => item.label),
+      ...(sourceFilter.value && filteredSources.value[0]?.percent < 100 ? ['بقية المصادر'] : [])
+    ],
 
     datasets: [
       {
-        data: filteredSources.value.map(item => item.percent),
-        backgroundColor: filteredSources.value.map(item => item.color),
+        data: [
+          ...filteredSources.value.map(item => item.percent),
+          ...(sourceFilter.value && filteredSources.value[0]?.percent < 100
+            ? [100 - filteredSources.value[0].percent]
+            : [])
+        ],
+        backgroundColor: [
+          ...filteredSources.value.map(item => item.color),
+          ...(sourceFilter.value && filteredSources.value[0]?.percent < 100 ? ['#e5e7eb'] : [])
+        ],
         borderWidth: 0,
         hoverOffset: 4
       }
