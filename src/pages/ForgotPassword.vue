@@ -6,7 +6,7 @@
       <div class="mb-8">
         <h1 class="text-2xl font-bold text-gray-900 mb-2">هل نسيت كلمة المرور</h1>
         <p class="text-sm text-gray-400 leading-relaxed">
-          أدخل بريدك الإلكتروني لطلب رمز التحقق واستعادة كلمة المرور.
+          أدخل بريدك الإلكتروني ورقم هاتفك المسجلين لطلب رمز التحقق.
         </p>
       </div>
 
@@ -22,7 +22,6 @@
               id="email"
               v-model="email"
               type="email"
-              required
               autocomplete="email"
               :disabled="isSubmitting"
               placeholder="ادخل بريدك الإلكتروني"
@@ -32,6 +31,20 @@
               <Mail :size="16" />
             </span>
           </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <Label for="phone">رقم الهاتف *</Label>
+          <Input
+            id="phone"
+            v-model="phone"
+            type="tel"
+            required
+            autocomplete="tel"
+            :disabled="isSubmitting"
+            placeholder="أدخل رقم الهاتف المسجل"
+            dir="ltr"
+          />
         </div>
 
         <!-- Submit Button -->
@@ -70,6 +83,7 @@ const router = useRouter()
 const notification = useNotification()
 
 const email = ref('')
+const phone = ref('')
 const isSubmitting = ref(false)
 const error = ref('')
 
@@ -77,15 +91,20 @@ async function handleSubmit() {
   if (isSubmitting.value) return
   error.value = ''
   const normalizedEmail = email.value.trim()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+  const normalizedPhone = phone.value.trim()
+  if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     error.value = 'يرجى إدخال بريد إلكتروني صحيح'
+    return
+  }
+  if (!normalizedPhone) {
+    error.value = 'يرجى إدخال رقم الهاتف المسجل'
     return
   }
   isSubmitting.value = true
   try {
-    const response = await authService.forgotPassword({ email: normalizedEmail })
+    const response = await authService.forgotPassword({ email: normalizedEmail, phone: normalizedPhone })
     notification.success(response?.message || 'تم قبول طلب استعادة كلمة المرور. تحقّق من بريدك الإلكتروني.')
-    await router.push({ name: 'OTP', query: { email: normalizedEmail } })
+    await router.push({ name: 'OTP', query: { ...(normalizedEmail ? { email: normalizedEmail } : {}), phone: normalizedPhone } })
   } catch (err) {
     error.value = err?.message || 'تعذّر إرسال رمز التحقق'
   } finally {

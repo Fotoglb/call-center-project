@@ -24,15 +24,19 @@ export const authService = {
     return response?.data ?? response
   },
   refreshToken: () => api.post(ENDPOINTS.auth.refresh),
-  async forgotPassword({ email }) {
-    const response = await api.post(ENDPOINTS.auth.forgotPassword, { email })
+  async forgotPassword({ email, phone }) {
+    const payload = { phone }
+    if (email?.trim()) payload.email = email.trim()
+    const response = await api.post(ENDPOINTS.auth.forgotPassword, payload)
     if (response?.success === false) {
       throw new Error(response.message || response.error || 'تعذّر إرسال رمز التحقق')
     }
     return response
   },
-  async verifyOtp({ email, verificationCode }) {
-    const response = await api.post(ENDPOINTS.auth.verifyOtp, { email, verificationCode })
+  async verifyOtp({ email, phone, verificationCode }) {
+    const payload = { phone, verificationCode }
+    if (email?.trim()) payload.email = email.trim()
+    const response = await api.post(ENDPOINTS.auth.verifyOtp, payload)
     if (response?.success === false) {
       throw new Error(response.message || response.error || 'تعذّر التحقق من الرمز')
     }
